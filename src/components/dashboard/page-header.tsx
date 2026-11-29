@@ -27,7 +27,7 @@ export function PageHeader({
       transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
       className="mb-8 flex flex-wrap items-end justify-between gap-4"
     >
-      <div>
+      <div className="min-w-0">
         {eyebrow && (
           <p className="text-xs font-semibold uppercase tracking-widest text-text-muted">
             {eyebrow}
@@ -42,7 +42,7 @@ export function PageHeader({
           </p>
         )}
       </div>
-      {action}
+      {action && <div className="w-full min-w-0 sm:w-auto">{action}</div>}
     </motion.header>
   );
 }

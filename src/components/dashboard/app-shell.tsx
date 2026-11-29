@@ -94,13 +94,15 @@ function NavLink({ item, onClick }: { item: NavItem; onClick?: () => void }) {
   );
 }
 
-function Branding() {
+function Branding({ compact = false }: { compact?: boolean }) {
   return (
-    <p className="flex items-center gap-2 text-sm font-semibold text-text">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-light text-primary">
+    <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-text">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary">
         <Wallet aria-hidden="true" className="h-4 w-4" />
       </span>
-      Finance Tracker
+      <span className={compact ? "hidden truncate sm:inline" : "truncate"}>
+        Finance Tracker
+      </span>
     </p>
   );
 }
@@ -210,25 +212,25 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-surface/80 px-4 backdrop-blur-md sm:px-6">
-            <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex min-w-0 items-center gap-2 lg:hidden">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open menu"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text"
               >
                 <Menu aria-hidden="true" className="h-4 w-4" />
               </button>
-              <span className="lg:hidden">
-                <Branding />
+              <span className="min-w-0 lg:hidden">
+                <Branding compact />
               </span>
             </div>
-            <div className="ml-auto flex items-center gap-3 lg:ml-0">
+            <div className="ml-auto flex shrink-0 items-center gap-3 lg:ml-0">
               {user?.id && (
-                <>
+                <div className="hidden items-center gap-3 sm:flex">
                   <KeyboardShortcuts />
                   <CommandPalette />
-                </>
+                </div>
               )}
               <NotificationCenter />
               <UserChip />

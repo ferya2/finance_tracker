@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SessionProvider } from "@/components/auth/session-provider";
 import { AppShell } from "./app-shell";
@@ -199,6 +199,30 @@ describe("AppShell", () => {
     expect(
       await screen.findByRole("button", { name: "Open command palette" }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the mobile header compact and defers keyboard tools to larger screens", async () => {
+    mockGetSession.mockResolvedValue({
+      data: {
+        session: { user: { id: "user-1", email: "ada@example.com" } },
+      },
+      error: null,
+    });
+    renderShell();
+
+    const paletteButton = await screen.findByRole("button", {
+      name: "Open command palette",
+    });
+    expect(paletteButton.closest("div.hidden")).toHaveClass("sm:flex");
+    expect(
+      screen
+        .getByRole("button", { name: "Notifications" })
+        .closest("div.hidden"),
+    ).toBeNull();
+
+    expect(
+      within(screen.getByRole("banner")).getByText("Finance Tracker"),
+    ).toHaveClass("hidden", "sm:inline");
   });
 
   it("mounts the onboarding guide for the signed-in user", async () => {
