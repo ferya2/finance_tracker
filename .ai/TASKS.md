@@ -185,7 +185,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 
 ## Week 14 — Finalize (app)
 
-- [ ] **Day 88 — Responsive audit.** Mobile/tablet/desktop across all pages.
+- [x] **Day 88 — Responsive audit.** Mobile/tablet/desktop across all pages.
 - [ ] **Day 89 — Micro-interaction sweep.** Consistent hover/tap/transition feel.
 - [ ] **Day 90 — 3D/animation refinement.** Tasteful accents across the app.
 - [ ] **Day 91 — Test coverage pass.** Fill gaps in lib/ unit tests.
