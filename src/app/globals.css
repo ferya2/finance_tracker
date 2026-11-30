@@ -142,6 +142,10 @@
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* One duration and easing for every Tailwind transition utility */
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
 html {
@@ -162,6 +166,11 @@ body {
   outline-offset: 2px;
 }
 
+/* ── The same quiet press feedback on every button, link and button-like control ── */
+:where(a, button, [role="button"]):active {
+  translate: 0 1px;
+}
+
 /* ── Respect prefers-reduced-motion (keep static layout, no movement) ── */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -175,5 +184,9 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  :where(a, button, [role="button"]):active {
+    translate: none;
   }
 }
