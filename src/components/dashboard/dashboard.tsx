@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { BudgetProgress } from "@/components/dashboard/budget-progress";
 import { CategoryBreakdown } from "@/components/dashboard/category-breakdown";
 import { EASE, WIDGET_CARD_CLASS } from "@/components/dashboard/motion";
+import { OverviewAccent } from "@/components/dashboard/overview-accent";
 import { RecentTransactions } from "@/components/dashboard/recent-transactions";
 import { SummaryCards } from "@/components/dashboard/summary-cards";
 import { usePrefersReducedMotion } from "@/components/use-prefers-reduced-motion";
@@ -106,31 +107,41 @@ export function Dashboard() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
-      <header className="mb-8 space-y-2 sm:space-y-3">
-        <motion.p
-          initial={reduced ? false : { opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0, ease: EASE }}
-          className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+      <header className="mb-8 flex items-start justify-between gap-6">
+        <div className="min-w-0 space-y-2 sm:space-y-3">
+          <motion.p
+            initial={reduced ? false : { opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0, ease: EASE }}
+            className="text-xs font-semibold uppercase tracking-widest text-text-muted"
+          >
+            {view ? view.monthLabel : "This month"}
+          </motion.p>
+          <motion.h1
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.05, ease: EASE }}
+            className="text-2xl font-semibold tracking-tight text-text sm:text-3xl"
+          >
+            Overview
+          </motion.h1>
+          <motion.p
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.1, ease: EASE }}
+            className="max-w-2xl text-sm leading-6 text-text-secondary"
+          >
+            A snapshot of your money this month — updated as you go.
+          </motion.p>
+        </div>
+        <motion.div
+          initial={reduced ? false : { opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, delay: 0.15, ease: EASE }}
+          className="hidden shrink-0 sm:block"
         >
-          {view ? view.monthLabel : "This month"}
-        </motion.p>
-        <motion.h1
-          initial={reduced ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.05, ease: EASE }}
-          className="text-2xl font-semibold tracking-tight text-text sm:text-3xl"
-        >
-          Overview
-        </motion.h1>
-        <motion.p
-          initial={reduced ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.1, ease: EASE }}
-          className="max-w-2xl text-sm leading-6 text-text-secondary"
-        >
-          A snapshot of your money this month — updated as you go.
-        </motion.p>
+          <OverviewAccent className="h-24 w-28" />
+        </motion.div>
       </header>
 
       <AnimatePresence mode="wait">

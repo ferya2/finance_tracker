@@ -319,3 +319,4 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
 - Day 87: landing SEO metadata with canonical/OG/Twitter tags, indexable robots rules, a generated branded Open Graph image, and `NEXT_PUBLIC_SITE_URL`-driven metadata base with a localhost fallback (pure helpers unit-tested).
 - Day 88: responsive audit — compact app-shell header on phones (collapsible brand, keyboard tools deferred to larger screens) and full-width page-header actions on mobile, with render tests.
 - Day 89: micro-interaction sweep — one 200ms/ease transition default across Tailwind utilities, a shared press offset on every button/link, and a reduced-motion guard, with CSS contract tests.
+- Day 90: 3D/animation refinement — a lazy-loaded floating-coin accent now greets the dashboard overview header, with an idle-deferred canvas, dark-mode-aware colours, a static fallback and `prefers-reduced-motion` support.
