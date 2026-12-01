@@ -187,7 +187,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 
 - [x] **Day 88 — Responsive audit.** Mobile/tablet/desktop across all pages.
 - [x] **Day 89 — Micro-interaction sweep.** Consistent hover/tap/transition feel.
-- [ ] **Day 90 — 3D/animation refinement.** Tasteful accents across the app.
+- [x] **Day 90 — 3D/animation refinement.** Tasteful accents across the app.
 - [ ] **Day 91 — Test coverage pass.** Fill gaps in lib/ unit tests.
 - [ ] **Day 92 — Documentation.** README feature list + screenshots placeholder.
 - [ ] **Day 93 — Vercel deploy checklist + QA.** Final pass, deploy notes.
