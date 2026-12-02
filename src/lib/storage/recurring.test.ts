@@ -1,13 +1,19 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RecurringTransaction } from "@/types/recurring";
 import {
   loadRecurringEntries,
   parseRecurringEntries,
+  RECURRING_CHANGE_EVENT,
   RECURRING_STORAGE_PREFIX,
   recurringStorageKey,
   saveRecurringEntries,
   type RecurringStorage,
 } from "./recurring";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+});
 
 const ENTRY: RecurringTransaction = {
   id: "rec-1",
@@ -97,6 +103,35 @@ describe("loadRecurringEntries", () => {
       ),
     ).toEqual([ENTRY]);
   });
+
+  it("returns nothing when reading storage throws", () => {
+    const storage: RecurringStorage = {
+      getItem: vi.fn(() => {
+        throw new Error("blocked");
+      }),
+      setItem: vi.fn(),
+    };
+
+    expect(loadRecurringEntries("user-1", storage)).toEqual([]);
+  });
+
+  it("defaults to the browser's local storage", () => {
+    window.localStorage.setItem(
+      recurringStorageKey("user-1"),
+      JSON.stringify([ENTRY]),
+    );
+
+    expect(loadRecurringEntries("user-1")).toEqual([ENTRY]);
+  });
+
+  it("survives blocked browser storage", () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    expect(loadRecurringEntries("user-1")).toEqual([]);
+    expect(() => saveRecurringEntries("user-1", [ENTRY])).not.toThrow();
+  });
 });
 
 describe("saveRecurringEntries", () => {
@@ -123,5 +158,23 @@ describe("saveRecurringEntries", () => {
     };
 
     expect(() => saveRecurringEntries("user-1", [ENTRY], storage)).not.toThrow();
+  });
+
+  it("announces the change on the window", () => {
+    const dispatch = vi.spyOn(window, "dispatchEvent");
+
+    saveRecurringEntries("user-1", [ENTRY], fakeStorage());
+
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: RECURRING_CHANGE_EVENT }),
+    );
+  });
+
+  it("defaults to the browser's local storage", () => {
+    saveRecurringEntries("user-1", [ENTRY]);
+
+    expect(
+      window.localStorage.getItem(recurringStorageKey("user-1")),
+    ).toBe(JSON.stringify([ENTRY]));
   });
 });

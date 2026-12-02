@@ -24,6 +24,8 @@ function memoryStorage(initial: Record<string, string> = {}): OnboardingStorage 
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  window.localStorage.clear();
 });
 
 describe("onboardingStorageKey", () => {
@@ -69,6 +71,24 @@ describe("loadOnboardingCompleted", () => {
     expect(loadOnboardingCompleted("user-1", null)).toBe(false);
     expect(loadOnboardingCompleted("user-1", storage)).toBe(false);
   });
+
+  it("defaults to the browser's local storage", () => {
+    window.localStorage.setItem(
+      onboardingStorageKey("user-1"),
+      ONBOARDING_COMPLETED_VALUE,
+    );
+
+    expect(loadOnboardingCompleted("user-1")).toBe(true);
+  });
+
+  it("survives blocked browser storage", () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    expect(loadOnboardingCompleted("user-1")).toBe(false);
+    expect(() => saveOnboardingCompleted("user-1")).not.toThrow();
+  });
 });
 
 describe("saveOnboardingCompleted", () => {
@@ -93,5 +113,24 @@ describe("saveOnboardingCompleted", () => {
 
   it("does nothing without storage", () => {
     expect(() => saveOnboardingCompleted("user-1", null)).not.toThrow();
+  });
+
+  it("swallows a storage failure", () => {
+    const storage: OnboardingStorage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(() => {
+        throw new Error("quota");
+      }),
+    };
+
+    expect(() => saveOnboardingCompleted("user-1", storage)).not.toThrow();
+  });
+
+  it("defaults to the browser's local storage", () => {
+    saveOnboardingCompleted("user-1");
+
+    expect(
+      window.localStorage.getItem(onboardingStorageKey("user-1")),
+    ).toBe(ONBOARDING_COMPLETED_VALUE);
   });
 });

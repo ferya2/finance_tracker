@@ -119,4 +119,54 @@ describe("buildYearlyReport", () => {
     expect(report.totalDays).toBe(365);
     expect(report.dailyAverageExpense).toBe(Math.round(95000 / 365));
   });
+
+  it("falls back for expenses whose category no longer exists", () => {
+    const report = buildYearlyReport(
+      {
+        transactions: [
+          {
+            id: "orphan",
+            amount: 5000,
+            type: "expense",
+            categoryId: "cat-missing",
+            occurredOn: "2026-04-01",
+          },
+        ],
+        categories: CATEGORIES,
+      },
+      2026,
+    );
+
+    expect(report.categories[0]).toMatchObject({
+      categoryId: "cat-missing",
+      categoryName: "Uncategorized",
+      categoryColor: "#94a3b8",
+      amount: 5000,
+      sharePercent: 100,
+    });
+  });
+
+  it("handles a year with income only", () => {
+    const report = buildYearlyReport(
+      {
+        transactions: [
+          {
+            id: "salary",
+            amount: 300000,
+            type: "income",
+            categoryId: "cat-salary",
+            occurredOn: "2026-05-01",
+          },
+        ],
+        categories: CATEGORIES,
+      },
+      2026,
+    );
+
+    expect(report.categories).toEqual([]);
+    expect(report.topCategory).toBeNull();
+    expect(report.totalExpense).toBe(0);
+    expect(report.averageMonthlyExpense).toBe(0);
+    expect(report.dailyAverageExpense).toBe(0);
+  });
 });

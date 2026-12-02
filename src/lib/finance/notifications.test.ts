@@ -210,6 +210,66 @@ describe("buildReminderNotifications", () => {
       "reminder-today-2026-03-15",
     ]);
   });
+
+  it("rejects invalid or negative windows", () => {
+    const entries = [recurringEntry({ startOn: "2026-03-15" })];
+
+    expect(
+      buildReminderNotifications(entries, CATEGORIES, "2026-03-15", {
+        daysAhead: Number.POSITIVE_INFINITY,
+      }),
+    ).toEqual([]);
+    expect(
+      buildReminderNotifications(entries, CATEGORIES, "2026-03-15", {
+        daysAhead: -1,
+      }),
+    ).toEqual([]);
+  });
+
+  it("falls back to a generic label without a note or category", () => {
+    const expense = buildReminderNotifications(
+      [
+        recurringEntry({
+          note: "   ",
+          categoryId: "cat-missing",
+          startOn: "2026-03-16",
+        }),
+      ],
+      CATEGORIES,
+      "2026-03-15",
+    );
+    const income = buildReminderNotifications(
+      [
+        recurringEntry({
+          type: "income",
+          note: undefined,
+          categoryId: "cat-missing",
+          startOn: "2026-03-16",
+        }),
+      ],
+      CATEGORIES,
+      "2026-03-15",
+    );
+
+    expect(expense[0].title).toBe("Upcoming payment · Recurring expense");
+    expect(income[0].title).toBe("Upcoming income · Recurring income");
+  });
+
+  it("breaks date ties by reminder id", () => {
+    const notifications = buildReminderNotifications(
+      [
+        recurringEntry({ id: "rec-b", startOn: "2026-03-16" }),
+        recurringEntry({ id: "rec-a", startOn: "2026-03-16" }),
+      ],
+      CATEGORIES,
+      "2026-03-15",
+    );
+
+    expect(notifications.map((item) => item.id)).toEqual([
+      "reminder-rec-a-2026-03-16",
+      "reminder-rec-b-2026-03-16",
+    ]);
+  });
 });
 
 describe("buildNotifications", () => {
@@ -243,6 +303,12 @@ describe("buildNotifications", () => {
         categories: CATEGORIES,
         today: "2026-03-15",
       }),
+    ).toEqual([]);
+  });
+
+  it("works without optional recurring or category data", () => {
+    expect(
+      buildNotifications({ budgets: [], today: "2026-03-15" }),
     ).toEqual([]);
   });
 });

@@ -214,4 +214,50 @@ describe("buildInsights", () => {
     expect(insights.transactionCount).toBe(0);
     expect(insights.summary.expense).toBe(0);
   });
+
+  it("explains a month whose spending was unchanged", () => {
+    const insights = build([
+      transaction({ amount: 10000, occurredOn: "2026-08-05" }),
+      transaction({ amount: 10000, occurredOn: "2026-09-05" }),
+    ]);
+
+    expect(insights.expenseChangePercent).toBe(0);
+    expect(insights.notes).toContain(
+      "You spent the same in September as in August.",
+    );
+  });
+
+  it("leaves out category and expense notes for an income-only month", () => {
+    const insights = build([
+      transaction({
+        amount: 200000,
+        type: "income",
+        categoryId: "cat-salary",
+        occurredOn: "2026-09-01",
+      }),
+    ]);
+
+    expect(insights.topCategories).toEqual([]);
+    expect(insights.biggestExpense).toBeNull();
+    expect(insights.notes).toEqual([
+      "Saving 100% of what you earn keeps you ahead of your budget.",
+    ]);
+  });
+
+  it("calls out a month where spending exceeded income", () => {
+    const insights = build([
+      transaction({
+        amount: 1000,
+        type: "income",
+        categoryId: "cat-salary",
+        occurredOn: "2026-09-01",
+      }),
+      transaction({ amount: 5000, occurredOn: "2026-09-05" }),
+    ]);
+
+    expect(insights.savingsRatePercent).toBe(-400);
+    expect(insights.notes).toContain(
+      "You spent more than you earned in September.",
+    );
+  });
 });

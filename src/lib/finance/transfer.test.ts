@@ -139,6 +139,53 @@ describe("buildTransferRows", () => {
     expect(rows[0].fromColor).toBe("#71717a");
   });
 
+  it("falls back for a missing destination and a blank note", () => {
+    const rows = buildTransferRows(
+      [
+        {
+          id: "tr-4",
+          fromAccountId: "acc-checking",
+          toAccountId: "acc-gone",
+          amount: 100,
+          note: "   ",
+          occurredOn: "2026-09-06",
+        },
+      ],
+      ACCOUNTS,
+    );
+
+    expect(rows[0]).toMatchObject({
+      fromName: "Everyday checking",
+      toName: "Deleted account",
+      toColor: "#71717a",
+      note: "Transfer",
+    });
+  });
+
+  it("breaks same-day ties by descending id", () => {
+    const rows = buildTransferRows(
+      [
+        {
+          id: "tr-b",
+          fromAccountId: "acc-checking",
+          toAccountId: "acc-cash",
+          amount: 100,
+          occurredOn: "2026-09-07",
+        },
+        {
+          id: "tr-a",
+          fromAccountId: "acc-cash",
+          toAccountId: "acc-savings",
+          amount: 200,
+          occurredOn: "2026-09-07",
+        },
+      ],
+      ACCOUNTS,
+    );
+
+    expect(rows.map((row) => row.id)).toEqual(["tr-b", "tr-a"]);
+  });
+
   it("returns an empty list when there are no transfers", () => {
     expect(buildTransferRows([], ACCOUNTS)).toEqual([]);
   });

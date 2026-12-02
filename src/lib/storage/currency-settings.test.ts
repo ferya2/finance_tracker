@@ -24,6 +24,8 @@ function memoryStorage(initial: Record<string, string> = {}): CurrencyStorage & 
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  window.localStorage.clear();
 });
 
 describe("currencyStorageKey", () => {
@@ -70,6 +72,21 @@ describe("loadCurrency", () => {
     };
     expect(loadCurrency("user-1", storage)).toBe(DEFAULT_CURRENCY_CODE);
   });
+
+  it("defaults to the browser's local storage", () => {
+    window.localStorage.setItem(currencyStorageKey("user-1"), "GBP");
+
+    expect(loadCurrency("user-1")).toBe("GBP");
+  });
+
+  it("survives blocked browser storage", () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    expect(loadCurrency("user-1")).toBe(DEFAULT_CURRENCY_CODE);
+    expect(() => saveCurrency("user-1", "EUR")).not.toThrow();
+  });
 });
 
 describe("saveCurrency", () => {
@@ -93,5 +110,24 @@ describe("saveCurrency", () => {
 
   it("does nothing without storage", () => {
     expect(() => saveCurrency("user-1", "EUR", null)).not.toThrow();
+  });
+
+  it("swallows a storage failure", () => {
+    const storage: CurrencyStorage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(() => {
+        throw new Error("quota");
+      }),
+    };
+
+    expect(() => saveCurrency("user-1", "EUR", storage)).not.toThrow();
+  });
+
+  it("defaults to the browser's local storage", () => {
+    saveCurrency("user-1", "GBP");
+
+    expect(window.localStorage.getItem(currencyStorageKey("user-1"))).toBe(
+      "GBP",
+    );
   });
 });
