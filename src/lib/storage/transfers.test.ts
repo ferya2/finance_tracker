@@ -1,13 +1,19 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Transfer } from "@/types/transfer";
 import {
   loadTransfers,
   parseTransfers,
   saveTransfers,
+  TRANSFERS_CHANGE_EVENT,
   TRANSFERS_STORAGE_PREFIX,
   transferStorageKey,
   type TransferStorage,
 } from "./transfers";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+});
 
 const TRANSFER: Transfer = {
   id: "tr-1",
@@ -99,6 +105,35 @@ describe("loadTransfers", () => {
       ),
     ).toEqual([TRANSFER]);
   });
+
+  it("returns nothing when reading storage throws", () => {
+    const storage: TransferStorage = {
+      getItem: vi.fn(() => {
+        throw new Error("blocked");
+      }),
+      setItem: vi.fn(),
+    };
+
+    expect(loadTransfers("user-1", storage)).toEqual([]);
+  });
+
+  it("defaults to the browser's local storage", () => {
+    window.localStorage.setItem(
+      transferStorageKey("user-1"),
+      JSON.stringify([TRANSFER]),
+    );
+
+    expect(loadTransfers("user-1")).toEqual([TRANSFER]);
+  });
+
+  it("survives blocked browser storage", () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    expect(loadTransfers("user-1")).toEqual([]);
+    expect(() => saveTransfers("user-1", [TRANSFER])).not.toThrow();
+  });
 });
 
 describe("saveTransfers", () => {
@@ -125,5 +160,23 @@ describe("saveTransfers", () => {
     };
 
     expect(() => saveTransfers("user-1", [TRANSFER], storage)).not.toThrow();
+  });
+
+  it("announces the change on the window", () => {
+    const dispatch = vi.spyOn(window, "dispatchEvent");
+
+    saveTransfers("user-1", [TRANSFER], fakeStorage());
+
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: TRANSFERS_CHANGE_EVENT }),
+    );
+  });
+
+  it("defaults to the browser's local storage", () => {
+    saveTransfers("user-1", [TRANSFER]);
+
+    expect(window.localStorage.getItem(transferStorageKey("user-1"))).toBe(
+      JSON.stringify([TRANSFER]),
+    );
   });
 });

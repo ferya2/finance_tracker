@@ -1,13 +1,19 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SavingsGoal } from "@/types/goal";
 import {
   loadSavingsGoals,
   parseSavingsGoals,
+  SAVINGS_GOALS_CHANGE_EVENT,
   SAVINGS_GOALS_STORAGE_PREFIX,
   savingsGoalsStorageKey,
   saveSavingsGoals,
   type SavingsGoalStorage,
 } from "./goals";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+});
 
 const GOAL: SavingsGoal = {
   id: "goal-1",
@@ -99,6 +105,35 @@ describe("loadSavingsGoals", () => {
       ),
     ).toEqual([GOAL]);
   });
+
+  it("returns nothing when reading storage throws", () => {
+    const storage: SavingsGoalStorage = {
+      getItem: vi.fn(() => {
+        throw new Error("blocked");
+      }),
+      setItem: vi.fn(),
+    };
+
+    expect(loadSavingsGoals("user-1", storage)).toEqual([]);
+  });
+
+  it("defaults to the browser's local storage", () => {
+    window.localStorage.setItem(
+      savingsGoalsStorageKey("user-1"),
+      JSON.stringify([GOAL]),
+    );
+
+    expect(loadSavingsGoals("user-1")).toEqual([GOAL]);
+  });
+
+  it("survives blocked browser storage", () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    expect(loadSavingsGoals("user-1")).toEqual([]);
+    expect(() => saveSavingsGoals("user-1", [GOAL])).not.toThrow();
+  });
 });
 
 describe("saveSavingsGoals", () => {
@@ -139,5 +174,23 @@ describe("saveSavingsGoals", () => {
     };
 
     expect(() => saveSavingsGoals("user-1", [GOAL], storage)).not.toThrow();
+  });
+
+  it("announces the change on the window", () => {
+    const dispatch = vi.spyOn(window, "dispatchEvent");
+
+    saveSavingsGoals("user-1", [GOAL], fakeStorage());
+
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: SAVINGS_GOALS_CHANGE_EVENT }),
+    );
+  });
+
+  it("defaults to the browser's local storage", () => {
+    saveSavingsGoals("user-1", [GOAL]);
+
+    expect(
+      window.localStorage.getItem(savingsGoalsStorageKey("user-1")),
+    ).toBe(JSON.stringify([GOAL]));
   });
 });
