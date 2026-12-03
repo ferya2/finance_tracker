@@ -5,6 +5,44 @@ expenses, organize by category, set budgets, and see reports. Built with a
 premium, animated UI. Developed incrementally by an autonomous **OpenCode** agent,
 one small reviewed task per day.
 
+## Features
+
+- **Landing page** — numbered sections, scroll-reveal motion, an interactive
+  drag-to-rotate 3D coin, dark mode, and full `prefers-reduced-motion` support.
+- **Auth** — email/password sign up, login, password reset, persistent sessions,
+  protected routes, and an account/profile page.
+- **Dashboard** — month summary cards with trend badges, recent transactions, a
+  category donut/bars, and an animated budget gauge.
+- **Transactions** — add, edit, delete with undo, filter by type/category, text
+  search, month selector, pagination, tags, receipt images, and CSV import/export.
+- **Categories** — create, edit and delete with a colour picker; linked
+  transactions are safely reassigned when a category is removed.
+- **Budgets** — per-category monthly limits with progress, near-limit and
+  over-budget alerts, plus history-based suggestions.
+- **Reports** — spending trend, income-vs-expense bars, category shares, monthly,
+  yearly and custom date-range reports, with PDF export.
+- **Insights** — average daily spend, savings rate, month-over-month trends, top
+  categories, and an in-app notification centre.
+- **Accounts & goals** — multiple wallets with transfers, recurring transaction
+  plans, and savings goals with animated progress.
+- **Settings & platform** — profile, display currency, theme/accent preferences,
+  installable PWA with an offline fallback, and a responsive, accessible UI.
+
+## Screenshots
+
+> Placeholder — add captures to `docs/screenshots/` using the filenames below.
+
+| View | File |
+| --- | --- |
+| Landing hero + 3D | `docs/screenshots/landing.png` |
+| Dashboard | `docs/screenshots/dashboard.png` |
+| Transactions | `docs/screenshots/transactions.png` |
+| Categories | `docs/screenshots/categories.png` |
+| Budgets | `docs/screenshots/budgets.png` |
+| Reports | `docs/screenshots/reports.png` |
+| Insights | `docs/screenshots/insights.png` |
+| Settings | `docs/screenshots/settings.png` |
+
 ## Tech Stack
 
 - **Next.js** (App Router) + **TypeScript**
@@ -321,3 +359,4 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
 - Day 89: micro-interaction sweep — one 200ms/ease transition default across Tailwind utilities, a shared press offset on every button/link, and a reduced-motion guard, with CSS contract tests.
 - Day 90: 3D/animation refinement — a lazy-loaded floating-coin accent now greets the dashboard overview header, with an idle-deferred canvas, dark-mode-aware colours, a static fallback and `prefers-reduced-motion` support.
 - Day 91: test coverage pass — added unit tests for the remaining finance edge cases (unchanged/overspent months, income-only years, missing categories, generic reminder labels, same-day transfer ordering) and per-device storage fallbacks (blocked browser storage, read/write failures, change events).
+- Day 92: documentation — added a full README feature list covering every area of the app and a screenshot placeholder section pointing at `docs/screenshots/`.
