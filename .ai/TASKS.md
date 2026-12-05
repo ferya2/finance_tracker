@@ -190,7 +190,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 90 — 3D/animation refinement.** Tasteful accents across the app.
 - [x] **Day 91 — Test coverage pass.** Fill gaps in lib/ unit tests.
 - [x] **Day 92 — Documentation.** README feature list + screenshots placeholder.
-- [ ] **Day 93 — Vercel deploy checklist + QA.** Final pass, deploy notes.
+- [x] **Day 93 — Vercel deploy checklist + QA.** Final pass, deploy notes.
 - [ ] **Day 94 — Buffer / bugfix.** Catch-all for anything left.
 
 ## Month 4 — Security hardening (Weeks 15-18)
