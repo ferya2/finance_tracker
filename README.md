@@ -62,6 +62,13 @@ npm run dev
 See `supabase.md` (local, gitignored) for the database schema and `kredensial.md`
 for the full credentials checklist.
 
+## Deployment
+
+The app deploys to **Vercel** with **Supabase** for persistence. See
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the environment variables, Supabase
+auth/storage setup, pre-deploy validation, post-deploy smoke test and rollback
+notes.
+
 ## How It's Built
 
 - Features are planned in [.ai/ROADMAP.md](.ai/ROADMAP.md) and broken into a
@@ -360,3 +367,4 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
 - Day 90: 3D/animation refinement — a lazy-loaded floating-coin accent now greets the dashboard overview header, with an idle-deferred canvas, dark-mode-aware colours, a static fallback and `prefers-reduced-motion` support.
 - Day 91: test coverage pass — added unit tests for the remaining finance edge cases (unchanged/overspent months, income-only years, missing categories, generic reminder labels, same-day transfer ordering) and per-device storage fallbacks (blocked browser storage, read/write failures, change events).
 - Day 92: documentation — added a full README feature list covering every area of the app and a screenshot placeholder section pointing at `docs/screenshots/`.
+- Day 93: deployment — added a Vercel + Supabase deploy checklist (`docs/DEPLOYMENT.md`) covering environment variables, auth redirects, pre-deploy validation, a post-deploy smoke test, rollback and troubleshooting, linked from the README.
