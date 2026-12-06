@@ -12,16 +12,20 @@ import { SpendingTrend } from "@/components/dashboard/spending-trend";
 import { CategoryDonut } from "@/components/dashboard/category-donut";
 import { usePrefersReducedMotion } from "@/components/use-prefers-reduced-motion";
 import { useUserData } from "@/components/use-user-data";
+import { buildBalanceTrend } from "@/lib/finance/balance-trend";
+import { sumByCategory } from "@/lib/finance/by-category";
 import { buildDonutBreakdown } from "@/lib/finance/donut";
 import {
-  DUMMY_CATEGORY_BREAKDOWN,
-  DUMMY_MONTHLY_SERIES,
-  getDummyCategory,
-} from "@/lib/finance/dummy";
+  currentPeriod,
+  formatMonthLabel,
+  isoDate,
+} from "@/lib/finance/period";
 import { useCurrency } from "@/components/currency-provider";
+import type { Category } from "@/types/category";
+import type { Transaction } from "@/types/transaction";
 
-function buildTrendPoints() {
-  const balances = DUMMY_MONTHLY_SERIES.map((point) => point.balance);
+function buildTrendPoints(trend: readonly { label: string; balance: number }[]) {
+  const balances = trend.map((point) => point.balance);
   const min = Math.min(...balances);
   const max = Math.max(...balances);
   const width = 320;
@@ -29,28 +33,51 @@ function buildTrendPoints() {
   const padX = 20;
   const padY = 12;
 
-  return DUMMY_MONTHLY_SERIES.map((point, i) => {
-    const x = padX + (i / (DUMMY_MONTHLY_SERIES.length - 1)) * (width - padX * 2);
+  return trend.map((point, i) => {
+    const x =
+      padX +
+      (trend.length <= 1 ? 0.5 : i / (trend.length - 1)) * (width - padX * 2);
     const y =
       padY + (1 - (point.balance - min) / (max - min || 1)) * (height - padY * 2);
-    return { x, y, month: point.month, balance: point.balance };
+    return { x, y, month: point.label, balance: point.balance };
   });
 }
 
-function BalanceTrend() {
+function BalanceTrend({ transactions }: { transactions: readonly Transaction[] }) {
   const reduced = usePrefersReducedMotion();
   const { format } = useCurrency();
-  const points = buildTrendPoints();
+  const today = useMemo(() => isoDate(new Date()), []);
+  const trend = useMemo(
+    () => buildBalanceTrend(transactions, { end: today }),
+    [transactions, today],
+  );
+  const points = useMemo(() => buildTrendPoints(trend), [trend]);
+
+  if (points.length === 0) {
+    return (
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-text">Balance trend</h2>
+        </div>
+        <p className="mt-6 text-sm text-text-muted">No balance history yet.</p>
+      </section>
+    );
+  }
+
   const line = points
     .map((point, i) => `${i === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`)
     .join(" ");
   const last = points[points.length - 1];
+  const range =
+    trend.length > 1
+      ? `${trend[0].label} → ${trend[trend.length - 1].label}`
+      : trend[0].label;
 
   return (
     <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-text">Balance trend</h2>
-        <span className="text-xs text-text-muted">Apr → Sep</span>
+        <span className="text-xs text-text-muted">{range}</span>
       </div>
 
       <div className="mt-4">
@@ -106,19 +133,33 @@ function BalanceTrend() {
   );
 }
 
-function SpendingShares() {
+function SpendingShares({
+  transactions,
+  categories,
+}: {
+  transactions: readonly Transaction[];
+  categories: readonly Category[];
+}) {
+  const today = useMemo(() => isoDate(new Date()), []);
   const donut = useMemo(() => {
-    const rows = DUMMY_CATEGORY_BREAKDOWN.map((item) => {
-      const category = getDummyCategory(item.categoryId);
+    const monthKey = today.slice(0, 7);
+    const byId = new Map(categories.map((category) => [category.id, category]));
+    const rows = sumByCategory(
+      transactions.filter((transaction) =>
+        transaction.occurredOn.startsWith(monthKey),
+      ),
+      "expense",
+    ).map(({ categoryId, total }) => {
+      const category = byId.get(categoryId);
       return {
-        categoryId: item.categoryId,
+        categoryId,
         categoryName: category?.name ?? "Uncategorized",
         categoryColor: category?.color ?? "#94a3b8",
-        amount: item.amount,
+        amount: total,
       };
     });
     return buildDonutBreakdown(rows);
-  }, []);
+  }, [transactions, categories, today]);
 
   return (
     <section className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
@@ -133,12 +174,16 @@ function SpendingShares() {
 
 export function ReportsView() {
   const { status, data } = useUserData();
+  const monthLabel = useMemo(() => {
+    const period = currentPeriod(new Date());
+    return formatMonthLabel(period.year, period.month);
+  }, []);
 
   return (
     <PageShell>
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
         <PageHeader
-          eyebrow="September 2026"
+          eyebrow={monthLabel}
           title="Reports"
           description="Turn your history into clear charts — spending, trends and shares at a glance."
           action={
@@ -179,8 +224,11 @@ export function ReportsView() {
               loading={status === "loading"}
             />
             <div className="grid gap-4 sm:grid-cols-2">
-              <SpendingShares />
-              <BalanceTrend />
+              <SpendingShares
+                transactions={data?.transactions ?? []}
+                categories={data?.categories ?? []}
+              />
+              <BalanceTrend transactions={data?.transactions ?? []} />
             </div>
           </div>
 

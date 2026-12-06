@@ -174,7 +174,7 @@ export function SettingsView() {
     <PageShell>
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:py-10">
         <PageHeader
-          eyebrow="September 2026"
+          eyebrow="Your account"
           title="Settings"
           description="Your profile, preferences and notifications — all in one place."
         />
