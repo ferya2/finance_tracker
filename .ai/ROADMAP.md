@@ -42,7 +42,7 @@ Source of truth for **what** to build. The agent picks daily tasks from
 - [x] Settings, theming, PWA, performance, a11y, error pages, SEO
 
 ## Phase 13 — Finalize (Week 13)
-- [ ] Responsive audit, micro-interactions, 3D refinement, tests, docs, deploy
+- [x] Responsive audit, micro-interactions, 3D refinement, tests, docs, deploy
 
 ## Phase 14 — Security hardening (Month 4, Weeks 14-17)
 - [ ] Database security (RLS audit, validation, least privilege)

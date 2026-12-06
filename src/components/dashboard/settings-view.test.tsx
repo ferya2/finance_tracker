@@ -68,6 +68,8 @@ describe("SettingsView", () => {
     renderSettings();
 
     expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
+    expect(screen.getByText("Your account")).toBeInTheDocument();
+    expect(screen.queryByText("September 2026")).not.toBeInTheDocument();
     expect(screen.getByText("Profile")).toBeInTheDocument();
     expect(screen.getByText("Preferences")).toBeInTheDocument();
     expect(screen.getByText("Notifications")).toBeInTheDocument();
