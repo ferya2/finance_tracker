@@ -199,7 +199,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 > leaks, hardened auth, and defense against common web attacks.
 
 ### Week 15 — Database security
-- [ ] **Day 95 — RLS audit.** Verify every table's policies; add automated tests
+- [x] **Day 95 — RLS audit.** Verify every table's policies; add automated tests
   that attempt cross-user access and MUST be denied.
 - [ ] **Day 96 — Server-side validation.** Validate/normalize every write on the
   server; never trust client input. Tests.
