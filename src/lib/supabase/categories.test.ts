@@ -75,6 +75,13 @@ describe("listCategories", () => {
 });
 
 describe("createCategory", () => {
+  it("rejects invalid input before touching the database", async () => {
+    const result = await createCategory({ name: " ", color: "#e11d48", kind: "expense" });
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toMatch(/required/);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
   it("inserts the category and returns the saved row", async () => {
     const single = vi.fn().mockResolvedValue({ data: ROWS[0], error: null });
     mockFrom.mockReturnValue({

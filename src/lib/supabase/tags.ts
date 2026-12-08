@@ -1,6 +1,14 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { NewTag, Tag } from "@/types/tag";
+import {
+  validateNewTagWrite,
+  validateTagUpdateWrite,
+} from "@/lib/finance/validate-write";
 import { getSupabaseClient } from "./client";
+
+function validationError(message: string): PostgrestError {
+  return { message, details: "", hint: "", code: "P0001" } as PostgrestError;
+}
 
 /** The fields of a `tags` row as the database stores them (snake_case). */
 interface TagRow {
@@ -67,9 +75,14 @@ export async function listTags(): Promise<TagsResult> {
 
 /** Create a tag for the current user and return the saved row. */
 export async function createTag(input: NewTag): Promise<CreateTagResult> {
+  const validated = validateNewTagWrite(input);
+  if (!validated.data) {
+    return { data: null, error: validationError(validated.error ?? "Invalid tag.") };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("tags")
-    .insert([tagToRow(input)])
+    .insert([tagToRow(validated.data)])
     .select()
     .single();
 
@@ -96,9 +109,14 @@ export async function updateTag(
   id: string,
   input: TagUpdate,
 ): Promise<UpdateTagResult> {
+  const validated = validateTagUpdateWrite(input);
+  if (!validated.data) {
+    return { data: null, error: validationError(validated.error ?? "Invalid tag update.") };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("tags")
-    .update(tagUpdateToRow(input))
+    .update(tagUpdateToRow(validated.data))
     .eq("id", id)
     .select()
     .single();

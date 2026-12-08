@@ -3,6 +3,7 @@ import {
   displayReceiptName,
   receiptFileName,
   receiptFolder,
+  validateReceiptFile,
 } from "@/lib/finance/receipt";
 import type { Receipt } from "@/types/receipt";
 import { getSupabaseClient } from "./client";
@@ -82,6 +83,15 @@ function rowToReceipt(folder: string, row: ReceiptObjectRow): Receipt {
 export async function uploadReceipt(
   input: UploadReceiptInput,
 ): Promise<UploadReceiptResult> {
+  const validation = validateReceiptFile({
+    name: input.file.name,
+    type: input.file.type,
+    size: input.file.size,
+  });
+  if (!validation.valid) {
+    return { data: null, error: { message: validation.errors[0] ?? "Invalid receipt file." } };
+  }
+
   const path = buildReceiptPath(
     input.userId,
     input.transactionId,

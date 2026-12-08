@@ -84,6 +84,13 @@ describe("listBudgets", () => {
 });
 
 describe("createBudget", () => {
+  it("rejects invalid input before touching the database", async () => {
+    const result = await createBudget({ categoryId: "cat-food", month: "2026-99", limitAmount: 1000 });
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toMatch(/calendar month|YYYY-MM/);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
   it("inserts the budget and returns the saved row", async () => {
     const single = vi.fn().mockResolvedValue({ data: ROWS[0], error: null });
     mockFrom.mockReturnValue({
