@@ -201,7 +201,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 ### Week 15 — Database security
 - [x] **Day 95 — RLS audit.** Verify every table's policies; add automated tests
   that attempt cross-user access and MUST be denied.
-- [ ] **Day 96 — Server-side validation.** Validate/normalize every write on the
+- [x] **Day 96 — Server-side validation.** Validate/normalize every write on the
   server; never trust client input. Tests.
 - [ ] **Day 97 — Rate limiting.** Throttle auth + write actions.
 - [ ] **Day 98 — Secrets/env audit.** Ensure no service-role key reaches the

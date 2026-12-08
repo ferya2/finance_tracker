@@ -1,6 +1,14 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { Budget, NewBudget } from "@/types/budget";
+import {
+  validateBudgetUpdateWrite,
+  validateNewBudgetWrite,
+} from "@/lib/finance/validate-write";
 import { getSupabaseClient } from "./client";
+
+function validationError(message: string): PostgrestError {
+  return { message, details: "", hint: "", code: "P0001" } as PostgrestError;
+}
 
 /** A `budgets` row exactly as the database returns it (snake_case). */
 interface BudgetRow {
@@ -73,9 +81,14 @@ export async function listBudgets(): Promise<BudgetsResult> {
 export async function createBudget(
   input: NewBudget,
 ): Promise<CreateBudgetResult> {
+  const validated = validateNewBudgetWrite(input);
+  if (!validated.data) {
+    return { data: null, error: validationError(validated.error ?? "Invalid budget.") };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("budgets")
-    .insert([budgetToRow(input)])
+    .insert([budgetToRow(validated.data)])
     .select()
     .single();
 
@@ -105,9 +118,14 @@ export async function updateBudget(
   id: string,
   input: BudgetUpdate,
 ): Promise<UpdateBudgetResult> {
+  const validated = validateBudgetUpdateWrite(input);
+  if (!validated.data) {
+    return { data: null, error: validationError(validated.error ?? "Invalid budget update.") };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("budgets")
-    .update(budgetUpdateToRow(input))
+    .update(budgetUpdateToRow(validated.data))
     .eq("id", id)
     .select()
     .single();

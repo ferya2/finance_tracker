@@ -41,6 +41,14 @@ function receiptFile(name = "Lunch Receipt.JPG", type = "image/jpeg"): File {
 }
 
 describe("uploadReceipt", () => {
+  it("rejects an invalid file before touching storage", async () => {
+    const file = new File(["x"], "notes.txt", { type: "text/plain" });
+    const result = await uploadReceipt({ userId: "user-1", transactionId: "txn-1", file, timestamp: 1 });
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toMatch(/JPG|PNG|WebP|image/i);
+    expect(mockStorageFrom).not.toHaveBeenCalled();
+  });
+
   it("uploads the image to the transaction's folder and returns the receipt", async () => {
     const upload = vi.fn().mockResolvedValue({ data: { path: "x" }, error: null });
     mockStorageFrom.mockReturnValue({ upload });

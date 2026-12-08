@@ -1,6 +1,14 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { Account, NewAccount } from "@/types/account";
+import {
+  validateAccountUpdateWrite,
+  validateNewAccountWrite,
+} from "@/lib/finance/validate-write";
 import { getSupabaseClient } from "./client";
+
+function validationError(message: string): PostgrestError {
+  return { message, details: "", hint: "", code: "P0001" } as PostgrestError;
+}
 
 /** The fields of an `accounts` row as the database stores them (snake_case). */
 interface AccountRow {
@@ -77,9 +85,14 @@ export async function listAccounts(): Promise<AccountsResult> {
 export async function createAccount(
   input: NewAccount,
 ): Promise<CreateAccountResult> {
+  const validated = validateNewAccountWrite(input);
+  if (!validated.data) {
+    return { data: null, error: validationError(validated.error ?? "Invalid account.") };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("accounts")
-    .insert([accountToRow(input)])
+    .insert([accountToRow(validated.data)])
     .select()
     .single();
 
@@ -112,9 +125,14 @@ export async function updateAccount(
   id: string,
   input: AccountUpdate,
 ): Promise<UpdateAccountResult> {
+  const validated = validateAccountUpdateWrite(input);
+  if (!validated.data) {
+    return { data: null, error: validationError(validated.error ?? "Invalid account update.") };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("accounts")
-    .update(accountUpdateToRow(input))
+    .update(accountUpdateToRow(validated.data))
     .eq("id", id)
     .select()
     .single();

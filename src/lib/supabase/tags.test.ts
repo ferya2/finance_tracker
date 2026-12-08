@@ -85,6 +85,13 @@ describe("listTags", () => {
 });
 
 describe("createTag", () => {
+  it("rejects invalid input before touching the database", async () => {
+    const result = await createTag({ name: " ", color: "#0ea5e9" });
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toMatch(/required/);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
   it("inserts the tag and returns the saved row", async () => {
     const single = vi.fn().mockResolvedValue({ data: ROWS[0], error: null });
     mockFrom.mockReturnValue({

@@ -1,7 +1,15 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import { DEFAULT_CATEGORIES } from "@/lib/finance/default-categories";
+import {
+  validateCategoryUpdateWrite,
+  validateNewCategoryWrite,
+} from "@/lib/finance/validate-write";
 import type { Category, NewCategory } from "@/types/category";
 import { getSupabaseClient } from "./client";
+
+function validationError(message: string): PostgrestError {
+  return { message, details: "", hint: "", code: "P0001" } as PostgrestError;
+}
 
 /** Shape accepted when updating a category — any subset of its fields. */
 export type CategoryUpdate = Partial<NewCategory>;
@@ -49,9 +57,14 @@ export async function listCategories(): Promise<CategoriesResult> {
 export async function createCategory(
   input: NewCategory,
 ): Promise<CreateCategoryResult> {
+  const validated = validateNewCategoryWrite(input);
+  if (!validated.data) {
+    return { data: null, error: validationError(validated.error ?? "Invalid category.") };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("categories")
-    .insert([input])
+    .insert([validated.data])
     .select()
     .single();
 
@@ -66,9 +79,14 @@ export async function updateCategory(
   id: string,
   input: CategoryUpdate,
 ): Promise<UpdateCategoryResult> {
+  const validated = validateCategoryUpdateWrite(input);
+  if (!validated.data) {
+    return { data: null, error: validationError(validated.error ?? "Invalid category update.") };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("categories")
-    .update(input)
+    .update(validated.data)
     .eq("id", id)
     .select()
     .single();

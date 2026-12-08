@@ -1,6 +1,14 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { NewTransaction, Transaction } from "@/types/transaction";
+import {
+  validateNewTransactionWrite,
+  validateTransactionUpdateWrite,
+} from "@/lib/finance/validate-write";
 import { getSupabaseClient } from "./client";
+
+function validationError(message: string): PostgrestError {
+  return { message, details: "", hint: "", code: "P0001" } as PostgrestError;
+}
 
 /** A `transactions` row exactly as the database returns it (snake_case). */
 interface TransactionRow {
@@ -93,9 +101,14 @@ export async function listTransactions(): Promise<TransactionsResult> {
 export async function createTransaction(
   input: NewTransaction,
 ): Promise<CreateTransactionResult> {
+  const validated = validateNewTransactionWrite(input);
+  if (!validated.data) {
+    return { data: null, error: validationError(validated.error ?? "Invalid transaction.") };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("transactions")
-    .insert([transactionToRow(input)])
+    .insert([transactionToRow(validated.data)])
     .select()
     .single();
 
@@ -117,9 +130,18 @@ export async function createTransactions(
     return { data: [], error: null };
   }
 
+  const rows: NewTransaction[] = [];
+  for (const input of inputs) {
+    const validated = validateNewTransactionWrite(input);
+    if (!validated.data) {
+      return { data: null, error: validationError(validated.error ?? "Invalid transaction.") };
+    }
+    rows.push(validated.data);
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("transactions")
-    .insert(inputs.map(transactionToRow))
+    .insert(rows.map(transactionToRow))
     .select();
 
   return {
@@ -143,7 +165,7 @@ function transactionUpdateToRow(input: TransactionUpdate): Partial<TransactionRo
     row.category_id = input.categoryId;
   }
   if (input.note !== undefined) {
-    row.note = input.note;
+    row.note = input.note === "" ? null : input.note;
   }
   if (input.occurredOn !== undefined) {
     row.occurred_on = input.occurredOn;
@@ -156,9 +178,14 @@ export async function updateTransaction(
   id: string,
   input: TransactionUpdate,
 ): Promise<UpdateTransactionResult> {
+  const validated = validateTransactionUpdateWrite(input);
+  if (!validated.data) {
+    return { data: null, error: validationError(validated.error ?? "Invalid transaction update.") };
+  }
+
   const { data, error } = await getSupabaseClient()
     .from("transactions")
-    .update(transactionUpdateToRow(input))
+    .update(transactionUpdateToRow(validated.data))
     .eq("id", id)
     .select()
     .single();

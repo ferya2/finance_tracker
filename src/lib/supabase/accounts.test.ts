@@ -98,6 +98,13 @@ describe("listAccounts", () => {
 });
 
 describe("createAccount", () => {
+  it("rejects invalid input before touching the database", async () => {
+    const result = await createAccount({ name: "Cash", kind: "cash", openingBalance: 1.5, color: "#0ea5e9" });
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toMatch(/whole number/);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
   it("inserts the account and returns the saved row", async () => {
     const single = vi.fn().mockResolvedValue({ data: ROWS[0], error: null });
     mockFrom.mockReturnValue({

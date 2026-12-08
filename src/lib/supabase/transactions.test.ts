@@ -103,6 +103,43 @@ describe("listTransactions", () => {
 });
 
 describe("createTransaction", () => {
+  it("rejects invalid input before touching the database", async () => {
+    const result = await createTransaction({
+      amount: -50,
+      type: "expense",
+      categoryId: "cat-food",
+      occurredOn: "2026-09-04",
+    });
+
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toMatch(/positive/);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it("normalizes fields before inserting", async () => {
+    const single = vi.fn().mockResolvedValue({ data: ROWS[0], error: null });
+    const insert = vi.fn().mockReturnThis();
+    mockFrom.mockReturnValue({ insert, select: vi.fn().mockReturnThis(), single });
+
+    await createTransaction({
+      amount: 115000,
+      type: "expense",
+      categoryId: "  cat-housing  ",
+      note: "  Rent  ",
+      occurredOn: " 2026-09-04 ",
+    });
+
+    expect(insert).toHaveBeenCalledWith([
+      {
+        amount: 115000,
+        type: "expense",
+        category_id: "cat-housing",
+        note: "Rent",
+        occurred_on: "2026-09-04",
+      },
+    ]);
+  });
+
   it("inserts a snake_case row and returns the saved transaction", async () => {
     const single = vi
       .fn()
@@ -255,6 +292,20 @@ describe("createTransactions", () => {
 });
 
 describe("updateTransaction", () => {
+  it("rejects invalid updates before touching the database", async () => {
+    const result = await updateTransaction("txn-1", { amount: 0 });
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toMatch(/positive/);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty update", async () => {
+    const result = await updateTransaction("txn-1", {});
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toMatch(/No valid/);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+
   it("updates only the provided fields and returns the saved transaction", async () => {
     const single = vi.fn().mockResolvedValue({
       data: { ...ROWS[0], amount: 125000, note: "Updated rent" },
