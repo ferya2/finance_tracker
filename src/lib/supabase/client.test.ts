@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AUTH_RATE_LIMIT } from "@/lib/finance/rate-limit";
 import {
   createSupabaseClient,
   getSession,
@@ -124,6 +125,29 @@ describe("auth helpers", () => {
       password: "secret",
     });
     expect(result).toEqual({ data: { user: { id: "user-1" } }, error: null });
+  });
+
+  it("throttles repeated sign-in attempts for the same email", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: null,
+    });
+
+    for (let i = 0; i < AUTH_RATE_LIMIT.limit; i += 1) {
+      const result = await signInWithPassword({
+        email: "a@b.com",
+        password: "secret",
+      });
+      expect(result.error).toBeNull();
+    }
+
+    const blocked = await signInWithPassword({
+      email: "a@b.com",
+      password: "secret",
+    });
+
+    expect(blocked.error?.message).toMatch(/Too many attempts/);
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(AUTH_RATE_LIMIT.limit);
   });
 
   it("sends a password reset email", async () => {

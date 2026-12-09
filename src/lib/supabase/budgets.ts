@@ -4,10 +4,18 @@ import {
   validateBudgetUpdateWrite,
   validateNewBudgetWrite,
 } from "@/lib/finance/validate-write";
+import {
+  checkWriteRateLimit,
+  rateLimitMessage,
+} from "@/lib/security/rate-limit";
 import { getSupabaseClient } from "./client";
 
 function validationError(message: string): PostgrestError {
   return { message, details: "", hint: "", code: "P0001" } as PostgrestError;
+}
+
+function rateLimitError(message: string): PostgrestError {
+  return { message, details: "", hint: "rate_limited", code: "429" } as PostgrestError;
 }
 
 /** A `budgets` row exactly as the database returns it (snake_case). */
@@ -81,6 +89,11 @@ export async function listBudgets(): Promise<BudgetsResult> {
 export async function createBudget(
   input: NewBudget,
 ): Promise<CreateBudgetResult> {
+  const limit = checkWriteRateLimit("budgets:create");
+  if (!limit.allowed) {
+    return { data: null, error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const validated = validateNewBudgetWrite(input);
   if (!validated.data) {
     return { data: null, error: validationError(validated.error ?? "Invalid budget.") };
@@ -118,6 +131,11 @@ export async function updateBudget(
   id: string,
   input: BudgetUpdate,
 ): Promise<UpdateBudgetResult> {
+  const limit = checkWriteRateLimit("budgets:update");
+  if (!limit.allowed) {
+    return { data: null, error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const validated = validateBudgetUpdateWrite(input);
   if (!validated.data) {
     return { data: null, error: validationError(validated.error ?? "Invalid budget update.") };
@@ -140,6 +158,11 @@ export async function updateBudget(
 export async function deleteBudget(
   id: string,
 ): Promise<DeleteBudgetResult> {
+  const limit = checkWriteRateLimit("budgets:delete");
+  if (!limit.allowed) {
+    return { error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const { error } = await getSupabaseClient()
     .from("budgets")
     .delete()

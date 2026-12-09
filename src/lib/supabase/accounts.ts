@@ -4,10 +4,18 @@ import {
   validateAccountUpdateWrite,
   validateNewAccountWrite,
 } from "@/lib/finance/validate-write";
+import {
+  checkWriteRateLimit,
+  rateLimitMessage,
+} from "@/lib/security/rate-limit";
 import { getSupabaseClient } from "./client";
 
 function validationError(message: string): PostgrestError {
   return { message, details: "", hint: "", code: "P0001" } as PostgrestError;
+}
+
+function rateLimitError(message: string): PostgrestError {
+  return { message, details: "", hint: "rate_limited", code: "429" } as PostgrestError;
 }
 
 /** The fields of an `accounts` row as the database stores them (snake_case). */
@@ -85,6 +93,11 @@ export async function listAccounts(): Promise<AccountsResult> {
 export async function createAccount(
   input: NewAccount,
 ): Promise<CreateAccountResult> {
+  const limit = checkWriteRateLimit("accounts:create");
+  if (!limit.allowed) {
+    return { data: null, error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const validated = validateNewAccountWrite(input);
   if (!validated.data) {
     return { data: null, error: validationError(validated.error ?? "Invalid account.") };
@@ -125,6 +138,11 @@ export async function updateAccount(
   id: string,
   input: AccountUpdate,
 ): Promise<UpdateAccountResult> {
+  const limit = checkWriteRateLimit("accounts:update");
+  if (!limit.allowed) {
+    return { data: null, error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const validated = validateAccountUpdateWrite(input);
   if (!validated.data) {
     return { data: null, error: validationError(validated.error ?? "Invalid account update.") };
@@ -147,6 +165,11 @@ export async function updateAccount(
 export async function deleteAccount(
   id: string,
 ): Promise<DeleteAccountResult> {
+  const limit = checkWriteRateLimit("accounts:delete");
+  if (!limit.allowed) {
+    return { error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const { error } = await getSupabaseClient()
     .from("accounts")
     .delete()
