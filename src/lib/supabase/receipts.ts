@@ -5,6 +5,10 @@ import {
   receiptFolder,
   validateReceiptFile,
 } from "@/lib/finance/receipt";
+import {
+  checkWriteRateLimit,
+  rateLimitMessage,
+} from "@/lib/security/rate-limit";
 import type { Receipt } from "@/types/receipt";
 import { getSupabaseClient } from "./client";
 
@@ -83,6 +87,11 @@ function rowToReceipt(folder: string, row: ReceiptObjectRow): Receipt {
 export async function uploadReceipt(
   input: UploadReceiptInput,
 ): Promise<UploadReceiptResult> {
+  const limit = checkWriteRateLimit("receipts:upload");
+  if (!limit.allowed) {
+    return { data: null, error: { message: rateLimitMessage(limit) } };
+  }
+
   const validation = validateReceiptFile({
     name: input.file.name,
     type: input.file.type,
@@ -177,6 +186,11 @@ export async function getReceiptUrls(
 export async function deleteReceipt(
   path: string,
 ): Promise<DeleteReceiptResult> {
+  const limit = checkWriteRateLimit("receipts:delete");
+  if (!limit.allowed) {
+    return { error: { message: rateLimitMessage(limit) } };
+  }
+
   const { error } = await getSupabaseClient()
     .storage.from(RECEIPT_BUCKET)
     .remove([path]);

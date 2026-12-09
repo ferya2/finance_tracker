@@ -1,6 +1,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type {
   AuthChangeEvent,
+  AuthError,
   Session,
   SupabaseClient,
 } from "@supabase/supabase-js";
@@ -8,6 +9,10 @@ import {
   settingsToMetadata,
   type UserSettingsUpdate,
 } from "@/lib/auth/settings";
+import {
+  checkAuthRateLimit,
+  rateLimitMessage,
+} from "@/lib/security/rate-limit";
 
 export type { SupabaseClient };
 
@@ -45,11 +50,33 @@ export function getSupabaseClient(): SupabaseClient {
   return browserClient;
 }
 
+function rateLimitedAuthError(message: string): AuthError {
+  return {
+    name: "AuthRateLimitError",
+    message,
+    status: 429,
+  } as unknown as AuthError;
+}
+
 export async function signUp({ email, password }: Credentials) {
+  const limit = checkAuthRateLimit(`signup:${email.trim().toLowerCase()}`);
+  if (!limit.allowed) {
+    return {
+      data: { user: null, session: null },
+      error: rateLimitedAuthError(rateLimitMessage(limit)),
+    };
+  }
   return getSupabaseClient().auth.signUp({ email, password });
 }
 
 export async function signInWithPassword({ email, password }: Credentials) {
+  const limit = checkAuthRateLimit(`signin:${email.trim().toLowerCase()}`);
+  if (!limit.allowed) {
+    return {
+      data: { user: null, session: null },
+      error: rateLimitedAuthError(rateLimitMessage(limit)),
+    };
+  }
   return getSupabaseClient().auth.signInWithPassword({
     email,
     password,
@@ -57,6 +84,10 @@ export async function signInWithPassword({ email, password }: Credentials) {
 }
 
 export async function resetPassword(email: string) {
+  const limit = checkAuthRateLimit(`reset:${email.trim().toLowerCase()}`);
+  if (!limit.allowed) {
+    return { data: {}, error: rateLimitedAuthError(rateLimitMessage(limit)) };
+  }
   return getSupabaseClient().auth.resetPasswordForEmail(email);
 }
 

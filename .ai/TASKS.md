@@ -203,7 +203,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
   that attempt cross-user access and MUST be denied.
 - [x] **Day 96 — Server-side validation.** Validate/normalize every write on the
   server; never trust client input. Tests.
-- [ ] **Day 97 — Rate limiting.** Throttle auth + write actions.
+- [x] **Day 97 — Rate limiting.** Throttle auth + write actions.
 - [ ] **Day 98 — Secrets/env audit.** Ensure no service-role key reaches the
   client and no secret is in the bundle.
 - [ ] **Day 99 — Injection review.** Confirm all DB access is parameterized via

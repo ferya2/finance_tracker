@@ -4,10 +4,18 @@ import {
   validateNewTagWrite,
   validateTagUpdateWrite,
 } from "@/lib/finance/validate-write";
+import {
+  checkWriteRateLimit,
+  rateLimitMessage,
+} from "@/lib/security/rate-limit";
 import { getSupabaseClient } from "./client";
 
 function validationError(message: string): PostgrestError {
   return { message, details: "", hint: "", code: "P0001" } as PostgrestError;
+}
+
+function rateLimitError(message: string): PostgrestError {
+  return { message, details: "", hint: "rate_limited", code: "429" } as PostgrestError;
 }
 
 /** The fields of a `tags` row as the database stores them (snake_case). */
@@ -75,6 +83,11 @@ export async function listTags(): Promise<TagsResult> {
 
 /** Create a tag for the current user and return the saved row. */
 export async function createTag(input: NewTag): Promise<CreateTagResult> {
+  const limit = checkWriteRateLimit("tags:create");
+  if (!limit.allowed) {
+    return { data: null, error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const validated = validateNewTagWrite(input);
   if (!validated.data) {
     return { data: null, error: validationError(validated.error ?? "Invalid tag.") };
@@ -109,6 +122,11 @@ export async function updateTag(
   id: string,
   input: TagUpdate,
 ): Promise<UpdateTagResult> {
+  const limit = checkWriteRateLimit("tags:update");
+  if (!limit.allowed) {
+    return { data: null, error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const validated = validateTagUpdateWrite(input);
   if (!validated.data) {
     return { data: null, error: validationError(validated.error ?? "Invalid tag update.") };
@@ -129,6 +147,11 @@ export async function updateTag(
 
 /** Delete a single tag by id. */
 export async function deleteTag(id: string): Promise<DeleteTagResult> {
+  const limit = checkWriteRateLimit("tags:delete");
+  if (!limit.allowed) {
+    return { error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const { error } = await getSupabaseClient().from("tags").delete().eq("id", id);
 
   return { error };

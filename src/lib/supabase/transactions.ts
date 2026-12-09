@@ -4,10 +4,18 @@ import {
   validateNewTransactionWrite,
   validateTransactionUpdateWrite,
 } from "@/lib/finance/validate-write";
+import {
+  checkWriteRateLimit,
+  rateLimitMessage,
+} from "@/lib/security/rate-limit";
 import { getSupabaseClient } from "./client";
 
 function validationError(message: string): PostgrestError {
   return { message, details: "", hint: "", code: "P0001" } as PostgrestError;
+}
+
+function rateLimitError(message: string): PostgrestError {
+  return { message, details: "", hint: "rate_limited", code: "429" } as PostgrestError;
 }
 
 /** A `transactions` row exactly as the database returns it (snake_case). */
@@ -101,6 +109,11 @@ export async function listTransactions(): Promise<TransactionsResult> {
 export async function createTransaction(
   input: NewTransaction,
 ): Promise<CreateTransactionResult> {
+  const limit = checkWriteRateLimit("transactions:create");
+  if (!limit.allowed) {
+    return { data: null, error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const validated = validateNewTransactionWrite(input);
   if (!validated.data) {
     return { data: null, error: validationError(validated.error ?? "Invalid transaction.") };
@@ -128,6 +141,11 @@ export async function createTransactions(
 ): Promise<CreateTransactionsResult> {
   if (inputs.length === 0) {
     return { data: [], error: null };
+  }
+
+  const limit = checkWriteRateLimit("transactions:create-bulk");
+  if (!limit.allowed) {
+    return { data: null, error: rateLimitError(rateLimitMessage(limit)) };
   }
 
   const rows: NewTransaction[] = [];
@@ -178,6 +196,11 @@ export async function updateTransaction(
   id: string,
   input: TransactionUpdate,
 ): Promise<UpdateTransactionResult> {
+  const limit = checkWriteRateLimit("transactions:update");
+  if (!limit.allowed) {
+    return { data: null, error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const validated = validateTransactionUpdateWrite(input);
   if (!validated.data) {
     return { data: null, error: validationError(validated.error ?? "Invalid transaction update.") };
@@ -200,6 +223,11 @@ export async function updateTransaction(
 export async function deleteTransaction(
   id: string,
 ): Promise<DeleteTransactionResult> {
+  const limit = checkWriteRateLimit("transactions:delete");
+  if (!limit.allowed) {
+    return { error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const { error } = await getSupabaseClient()
     .from("transactions")
     .delete()
@@ -217,6 +245,11 @@ export async function reassignTransactions(
   fromCategoryId: string,
   toCategoryId: string,
 ): Promise<ReassignTransactionsResult> {
+  const limit = checkWriteRateLimit("transactions:reassign");
+  if (!limit.allowed) {
+    return { error: rateLimitError(rateLimitMessage(limit)) };
+  }
+
   const { error } = await getSupabaseClient()
     .from("transactions")
     .update({ category_id: toCategoryId })
