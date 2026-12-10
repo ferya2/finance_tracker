@@ -204,7 +204,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 96 — Server-side validation.** Validate/normalize every write on the
   server; never trust client input. Tests.
 - [x] **Day 97 — Rate limiting.** Throttle auth + write actions.
-- [ ] **Day 98 — Secrets/env audit.** Ensure no service-role key reaches the
+- [x] **Day 98 — Secrets/env audit.** Ensure no service-role key reaches the
   client and no secret is in the bundle.
 - [ ] **Day 99 — Injection review.** Confirm all DB access is parameterized via
   supabase-js; no raw string SQL.
