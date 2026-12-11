@@ -206,7 +206,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 97 — Rate limiting.** Throttle auth + write actions.
 - [x] **Day 98 — Secrets/env audit.** Ensure no service-role key reaches the
   client and no secret is in the bundle.
-- [ ] **Day 99 — Injection review.** Confirm all DB access is parameterized via
+- [x] **Day 99 — Injection review.** Confirm all DB access is parameterized via
   supabase-js; no raw string SQL.
 - [ ] **Day 100 — Least privilege.** Tighten table + Storage bucket policies.
 - [ ] **Day 101 — DB security docs.** Document the DB threat model in SECURITY.md.
