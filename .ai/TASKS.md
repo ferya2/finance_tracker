@@ -209,7 +209,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 99 — Injection review.** Confirm all DB access is parameterized via
   supabase-js; no raw string SQL.
 - [x] **Day 100 — Least privilege.** Tighten table + Storage bucket policies.
-- [ ] **Day 101 — DB security docs.** Document the DB threat model in SECURITY.md.
+- [x] **Day 101 — DB security docs.** Document the DB threat model in SECURITY.md.
 
 ### Week 16 — Auth & session security
 - [ ] **Day 102 — Auth hardening.** Email confirmation on, strong password policy.
