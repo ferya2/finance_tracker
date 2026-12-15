@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AUTH_RATE_LIMIT } from "@/lib/finance/rate-limit";
+import { resetRateLimits } from "@/lib/security/rate-limit";
 import {
   createSupabaseClient,
   getSession,
@@ -30,6 +31,7 @@ vi.mock("@supabase/ssr", () => ({
 }));
 
 beforeEach(() => {
+  resetRateLimits();
   mockCreateClient.mockReset();
   mockAuth.signUp.mockReset();
   mockAuth.signInWithPassword.mockReset();
@@ -94,19 +96,26 @@ describe("auth helpers", () => {
     vi.unstubAllEnvs();
   });
 
-  it("signs a user up with email and password", async () => {
+  it("signs a user up with email and a strong password", async () => {
     mockAuth.signUp.mockResolvedValue({
       data: { user: { id: "user-1" } },
       error: null,
     });
 
-    const result = await signUp({ email: "a@b.com", password: "secret" });
+    const result = await signUp({ email: "a@b.com", password: "StrongPass1!" });
 
     expect(mockAuth.signUp).toHaveBeenCalledWith({
       email: "a@b.com",
-      password: "secret",
+      password: "StrongPass1!",
     });
     expect(result).toEqual({ data: { user: { id: "user-1" } }, error: null });
+  });
+
+  it("refuses a weak password before calling Supabase Auth", async () => {
+    const result = await signUp({ email: "a@b.com", password: "secret" });
+
+    expect(mockAuth.signUp).not.toHaveBeenCalled();
+    expect(result.error?.message).toMatch(/at least 12 characters/);
   });
 
   it("signs a user in with email and password", async () => {

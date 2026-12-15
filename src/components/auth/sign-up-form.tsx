@@ -4,7 +4,9 @@ import { motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Circle,
   Loader2,
   Lock,
   Mail,
@@ -14,6 +16,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { usePrefersReducedMotion } from "@/components/use-prefers-reduced-motion";
+import {
+  PASSWORD_HINT,
+  passwordRequirements,
+} from "@/lib/auth/password-policy";
 import { hasErrors, validateSignUp } from "@/lib/auth/validate";
 import { signUp } from "@/lib/supabase/client";
 
@@ -36,6 +42,7 @@ export function SignUpForm() {
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [touched, setTouched] = useState<{ email?: boolean; password?: boolean }>({});
   const [status, setStatus] = useState<Status>({ type: "idle" });
+  const requirements = passwordRequirements(password);
 
   function validateField(name: "email" | "password") {
     const errors = validateSignUp({ email, password });
@@ -170,18 +177,46 @@ export function SignUpForm() {
                     }
                   }}
                   onBlur={() => handleBlur("password")}
-                  placeholder="At least 6 characters"
+                  placeholder="Create a strong password"
                   aria-invalid={Boolean(touched.password && fieldErrors.password)}
                   aria-describedby={
                     touched.password && fieldErrors.password
-                      ? "password-error"
-                      : undefined
+                      ? "password-hint password-error"
+                      : "password-hint"
                   }
                   className={`${inputClassName} ${
                     touched.password && fieldErrors.password ? errorInputClassName : ""
                   }`}
                 />
               </div>
+              <p id="password-hint" className="text-xs text-text-muted">
+                {PASSWORD_HINT}
+              </p>
+              <motion.ul
+                aria-label="Password requirements"
+                initial={reduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: reduced ? 0 : 0.25 }}
+                className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-text-muted"
+              >
+                {requirements.map((requirement) => (
+                  <motion.li
+                    key={requirement.label}
+                    animate={{ opacity: requirement.met ? 1 : 0.7 }}
+                    transition={{ duration: reduced ? 0 : 0.2 }}
+                    className={`flex items-center gap-1 ${
+                      requirement.met ? "text-success" : ""
+                    }`}
+                  >
+                    {requirement.met ? (
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <Circle className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    {requirement.label}
+                  </motion.li>
+                ))}
+              </motion.ul>
               {touched.password && fieldErrors.password && (
                 <p
                   id="password-error"

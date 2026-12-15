@@ -9,6 +9,7 @@ import {
   settingsToMetadata,
   type UserSettingsUpdate,
 } from "@/lib/auth/settings";
+import { validateSignUp } from "@/lib/auth/validate";
 import {
   checkAuthRateLimit,
   rateLimitMessage,
@@ -50,12 +51,8 @@ export function getSupabaseClient(): SupabaseClient {
   return browserClient;
 }
 
-function rateLimitedAuthError(message: string): AuthError {
-  return {
-    name: "AuthRateLimitError",
-    message,
-    status: 429,
-  } as unknown as AuthError;
+function authError(name: string, message: string, status: number): AuthError {
+  return { name, message, status } as unknown as AuthError;
 }
 
 export async function signUp({ email, password }: Credentials) {
@@ -63,9 +60,19 @@ export async function signUp({ email, password }: Credentials) {
   if (!limit.allowed) {
     return {
       data: { user: null, session: null },
-      error: rateLimitedAuthError(rateLimitMessage(limit)),
+      error: authError("AuthRateLimitError", rateLimitMessage(limit), 429),
     };
   }
+
+  const errors = validateSignUp({ email, password });
+  const message = errors.email ?? errors.password;
+  if (message) {
+    return {
+      data: { user: null, session: null },
+      error: authError("AuthValidationError", message, 400),
+    };
+  }
+
   return getSupabaseClient().auth.signUp({ email, password });
 }
 
@@ -74,7 +81,7 @@ export async function signInWithPassword({ email, password }: Credentials) {
   if (!limit.allowed) {
     return {
       data: { user: null, session: null },
-      error: rateLimitedAuthError(rateLimitMessage(limit)),
+      error: authError("AuthRateLimitError", rateLimitMessage(limit), 429),
     };
   }
   return getSupabaseClient().auth.signInWithPassword({
@@ -86,7 +93,10 @@ export async function signInWithPassword({ email, password }: Credentials) {
 export async function resetPassword(email: string) {
   const limit = checkAuthRateLimit(`reset:${email.trim().toLowerCase()}`);
   if (!limit.allowed) {
-    return { data: {}, error: rateLimitedAuthError(rateLimitMessage(limit)) };
+    return {
+      data: {},
+      error: authError("AuthRateLimitError", rateLimitMessage(limit), 429),
+    };
   }
   return getSupabaseClient().auth.resetPasswordForEmail(email);
 }

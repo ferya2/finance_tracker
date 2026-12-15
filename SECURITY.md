@@ -116,6 +116,27 @@ committed to the repo.
 **Evidence in code:** `src/lib/security/secrets.ts`,
 `src/lib/security/secrets*.test.ts`, `.env.example`.
 
+## Auth hardening (Day 102)
+
+**Threat:** an account is used before the owner proves control of the email
+address, or a weak password is accepted at sign-up.
+
+**Controls:**
+- Supabase Auth must have **Confirm email** enabled for the Email provider, with
+  unverified sign-ups disabled. This is a project setting configured by a human;
+  the app cannot toggle it from code.
+- The sign-up form interprets a missing session as "check your email" and does
+  not enter the app until confirmation succeeds.
+- A strong password policy (12+ characters with uppercase, lowercase, a number
+  and a symbol) is enforced in `src/lib/auth/password-policy.ts` and checked
+  again in the `signUp` wrapper before any Auth call. Login does not revalidate
+  existing accounts.
+
+**Evidence in code:** `src/lib/auth/password-policy*.test.ts`,
+`src/lib/auth/validate.test.ts`, `src/components/auth/sign-up-form.test.tsx` and
+`src/lib/supabase/client.test.ts`; the Supabase setting is documented in
+`docs/DEPLOYMENT.md`.
+
 ## Data-layer coverage (owner-scoped resources)
 
 | Resource | Kind | Owner scope | Allowed operations |
@@ -136,9 +157,8 @@ committed to the repo.
   substitute for Supabase Auth protections or edge/WAF limits.
 - The app has no service-role backend; any future privileged operation must be
   designed so secrets never reach the client.
-- Auth hardening (email confirmation, stronger password policy, session/CSRF
-  controls, brute-force lockout, headers/CSP) is tracked in later security tasks
-  (Days 102+).
+- Email confirmation and the strong password policy are covered above; session,
+  CSRF, lockout and header controls are tracked in later security tasks.
 
 ## Reporting
 
