@@ -7,28 +7,30 @@ import {
   validateSignUp,
 } from "./validate";
 
+const VALID_PASSWORD = "StrongPass1!";
+
 describe("validateSignUp", () => {
-  it("returns no errors for a valid email and password", () => {
+  it("returns no errors for a valid email and strong password", () => {
     expect(
-      validateSignUp({ email: "ada@example.com", password: "secret123" }),
+      validateSignUp({ email: "ada@example.com", password: VALID_PASSWORD }),
     ).toEqual({});
   });
 
   it("validates an email with surrounding whitespace", () => {
     expect(
-      validateSignUp({ email: "  ada@example.com  ", password: "secret123" }),
+      validateSignUp({ email: "  ada@example.com  ", password: VALID_PASSWORD }),
     ).toEqual({});
   });
 
   it("requires an email", () => {
-    expect(validateSignUp({ email: "", password: "secret123" }).email).toBe(
+    expect(validateSignUp({ email: "", password: VALID_PASSWORD }).email).toBe(
       "Email is required.",
     );
   });
 
   it("rejects a malformed email", () => {
     expect(
-      validateSignUp({ email: "not-an-email", password: "secret123" }).email,
+      validateSignUp({ email: "not-an-email", password: VALID_PASSWORD }).email,
     ).toBe("Enter a valid email address.");
   });
 
@@ -39,17 +41,44 @@ describe("validateSignUp", () => {
   });
 
   it("enforces the minimum password length", () => {
-    const short = "a".repeat(MIN_PASSWORD_LENGTH - 1);
     expect(
-      validateSignUp({ email: "ada@example.com", password: short }).password,
+      validateSignUp({ email: "ada@example.com", password: "StrongP1!" }).password,
     ).toBe(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
   });
 
   it("accepts a password of exactly the minimum length", () => {
-    const exact = "a".repeat(MIN_PASSWORD_LENGTH);
+    expect(VALID_PASSWORD).toHaveLength(MIN_PASSWORD_LENGTH);
     expect(
-      validateSignUp({ email: "ada@example.com", password: exact }),
+      validateSignUp({ email: "ada@example.com", password: VALID_PASSWORD }),
     ).toEqual({});
+  });
+
+  it("requires an uppercase letter", () => {
+    expect(
+      validateSignUp({ email: "ada@example.com", password: "strongpass1!" })
+        .password,
+    ).toBe("Password must include an uppercase letter.");
+  });
+
+  it("requires a lowercase letter", () => {
+    expect(
+      validateSignUp({ email: "ada@example.com", password: "STRONGPASS1!" })
+        .password,
+    ).toBe("Password must include a lowercase letter.");
+  });
+
+  it("requires a number", () => {
+    expect(
+      validateSignUp({ email: "ada@example.com", password: "StrongPass!!" })
+        .password,
+    ).toBe("Password must include a number.");
+  });
+
+  it("requires a symbol", () => {
+    expect(
+      validateSignUp({ email: "ada@example.com", password: "StrongPass12" })
+        .password,
+    ).toBe("Password must include a symbol.");
   });
 
   it("collects multiple field errors at once", () => {
@@ -80,9 +109,9 @@ describe("validateLogin", () => {
   });
 
   it("rejects a malformed email", () => {
-    expect(
-      validateLogin({ email: "not-an-email", password: "secret123" }).email,
-    ).toBe("Enter a valid email address.");
+    expect(validateLogin({ email: "not-an-email", password: "secret123" }).email).toBe(
+      "Enter a valid email address.",
+    );
   });
 
   it("requires a password", () => {

@@ -212,7 +212,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 101 — DB security docs.** Document the DB threat model in SECURITY.md.
 
 ### Week 16 — Auth & session security
-- [ ] **Day 102 — Auth hardening.** Email confirmation on, strong password policy.
+- [x] **Day 102 — Auth hardening.** Email confirmation on, strong password policy.
 - [ ] **Day 103 — Session security.** Secure cookies, refresh, logout-everywhere.
 - [ ] **Day 104 — Route guard audit.** Enforce auth server-side, not just client.
 - [ ] **Day 105 — Sensitive-op re-auth.** Password change + re-auth prompts.

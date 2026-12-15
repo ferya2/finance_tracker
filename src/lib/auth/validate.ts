@@ -1,3 +1,7 @@
+import { passwordPolicyError } from "@/lib/auth/password-policy";
+
+export { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy";
+
 export interface SignUpInput {
   email: string;
   password: string;
@@ -12,8 +16,6 @@ export interface ValidationErrors {
   email?: string;
   password?: string;
 }
-
-export const MIN_PASSWORD_LENGTH = 6;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -38,8 +40,11 @@ export function validateSignUp({ email, password }: SignUpInput): ValidationErro
 
   if (!password) {
     errors.password = "Password is required.";
-  } else if (password.length < MIN_PASSWORD_LENGTH) {
-    errors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+  } else {
+    const policyError = passwordPolicyError(password);
+    if (policyError) {
+      errors.password = policyError;
+    }
   }
 
   return errors;

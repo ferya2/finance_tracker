@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { PASSWORD_HINT } from "@/lib/auth/password-policy";
 import { SignUpForm } from "./sign-up-form";
 
 const { mockSignUp, mockPush } = vi.hoisted(() => ({
@@ -28,6 +29,22 @@ describe("SignUpForm", () => {
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create account" })).toBeInTheDocument();
+    expect(screen.getByText(PASSWORD_HINT)).toBeInTheDocument();
+    expect(screen.getByLabelText("Password requirements")).toBeInTheDocument();
+  });
+
+  it("refuses a password that does not meet the hardened policy", async () => {
+    const user = userEvent.setup();
+    render(<SignUpForm />);
+
+    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.type(screen.getByLabelText("Password"), "weakpassword1!");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      await screen.findByText("Password must include an uppercase letter."),
+    ).toBeInTheDocument();
+    expect(mockSignUp).not.toHaveBeenCalled();
   });
 
   it("validates required fields before calling signUp", async () => {
@@ -46,7 +63,7 @@ describe("SignUpForm", () => {
     render(<SignUpForm />);
 
     await user.type(screen.getByLabelText("Email"), "not-an-email");
-    await user.type(screen.getByLabelText("Password"), "secret123");
+    await user.type(screen.getByLabelText("Password"), "StrongPass1!");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByText("Enter a valid email address.")).toBeInTheDocument();
@@ -86,13 +103,13 @@ describe("SignUpForm", () => {
     render(<SignUpForm />);
 
     await user.type(screen.getByLabelText("Email"), "  ada@example.com  ");
-    await user.type(screen.getByLabelText("Password"), "secret123");
+    await user.type(screen.getByLabelText("Password"), "StrongPass1!");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByText("Account created")).toBeInTheDocument();
     expect(mockSignUp).toHaveBeenCalledWith({
       email: "ada@example.com",
-      password: "secret123",
+      password: "StrongPass1!",
     });
   });
 
@@ -105,7 +122,7 @@ describe("SignUpForm", () => {
     render(<SignUpForm />);
 
     await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("Password"), "secret123");
+    await user.type(screen.getByLabelText("Password"), "StrongPass1!");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(
@@ -122,7 +139,7 @@ describe("SignUpForm", () => {
     render(<SignUpForm />);
 
     await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("Password"), "secret123");
+    await user.type(screen.getByLabelText("Password"), "StrongPass1!");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByText("User already registered")).toBeInTheDocument();
@@ -138,7 +155,7 @@ describe("SignUpForm", () => {
     render(<SignUpForm />);
 
     await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("Password"), "secret123");
+    await user.type(screen.getByLabelText("Password"), "StrongPass1!");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     await screen.findByText("Account created");
@@ -154,7 +171,7 @@ describe("SignUpForm", () => {
     render(<SignUpForm />);
 
     await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("Password"), "secret123");
+    await user.type(screen.getByLabelText("Password"), "StrongPass1!");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     await screen.findByText(/check your email for a confirmation link/i);

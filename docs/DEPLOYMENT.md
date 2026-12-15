@@ -31,7 +31,12 @@ one requires a new deployment.
 
 ## Supabase configuration
 
-1. **Auth providers** — enable Email in Supabase → Authentication → Providers.
+1. **Auth providers & hardening** — enable Email in Supabase → Authentication →
+   Providers, turn **Confirm email** on, and keep unverified sign-ups disabled.
+   Set the Auth password policy to a 12-character minimum requiring uppercase,
+   lowercase, a number and a symbol to match the app's
+   `src/lib/auth/password-policy.ts`. These are Supabase project settings; the
+   app cannot toggle them from code.
 2. **Site URL / redirects** — in Authentication → URL Configuration set:
    - Site URL: your production URL (`https://your-app.vercel.app`).
    - Redirect URLs: the production URL plus `http://localhost:3000/**` for local
