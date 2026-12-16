@@ -9,6 +9,7 @@ import {
   resetPassword,
   signInWithPassword,
   signOut,
+  signOutEverywhere,
   signUp,
   updateUserSettings,
 } from "./client";
@@ -18,6 +19,7 @@ const { mockAuth, mockCreateClient } = vi.hoisted(() => ({
     signUp: vi.fn(),
     signInWithPassword: vi.fn(),
     signOut: vi.fn(),
+    signOutEverywhere: vi.fn(),
     getSession: vi.fn(),
     onAuthStateChange: vi.fn(),
     resetPasswordForEmail: vi.fn(),
@@ -44,7 +46,7 @@ beforeEach(() => {
 });
 
 describe("createSupabaseClient", () => {
-  it("creates a client with the given url and anon key", () => {
+  it("creates a client with secure cookie options", () => {
     const client = createSupabaseClient(
       "https://example.supabase.co",
       "anon-key",
@@ -54,6 +56,13 @@ describe("createSupabaseClient", () => {
     expect(mockCreateClient).toHaveBeenCalledWith(
       "https://example.supabase.co",
       "anon-key",
+      {
+        cookieOptions: {
+          path: "/",
+          sameSite: "lax",
+          secure: false,
+        },
+      },
     );
   });
 });
@@ -82,6 +91,13 @@ describe("getSupabaseClient", () => {
     expect(mockCreateClient).toHaveBeenCalledWith(
       "https://example.supabase.co",
       "anon-key",
+      {
+        cookieOptions: {
+          path: "/",
+          sameSite: "lax",
+          secure: false,
+        },
+      },
     );
   });
 });
@@ -168,12 +184,30 @@ describe("auth helpers", () => {
     expect(result).toEqual({ error: null });
   });
 
-  it("signs the current user out", async () => {
+  it("signs the current user out of the local session by default", async () => {
     mockAuth.signOut.mockResolvedValue({ error: null });
 
     const result = await signOut();
 
-    expect(mockAuth.signOut).toHaveBeenCalledOnce();
+    expect(mockAuth.signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(result).toEqual({ error: null });
+  });
+
+  it("can revoke sessions on every device", async () => {
+    mockAuth.signOut.mockResolvedValue({ error: null });
+
+    const result = await signOut("global");
+
+    expect(mockAuth.signOut).toHaveBeenCalledWith({ scope: "global" });
+    expect(result).toEqual({ error: null });
+  });
+
+  it("exposes a logout-everywhere helper", async () => {
+    mockAuth.signOut.mockResolvedValue({ error: null });
+
+    const result = await signOutEverywhere();
+
+    expect(mockAuth.signOut).toHaveBeenCalledWith({ scope: "global" });
     expect(result).toEqual({ error: null });
   });
 

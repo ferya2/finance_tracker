@@ -54,6 +54,7 @@ beforeEach(() => {
       },
     },
     signOut: vi.fn(),
+    signOutEverywhere: vi.fn(),
   });
   mockUpdateUserSettings.mockReset();
   mockUpdateUserSettings.mockResolvedValue({ error: null });

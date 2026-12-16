@@ -16,7 +16,7 @@ const cardClassName =
 
 export function AccountProfile() {
   const reduced = usePrefersReducedMotion();
-  const { status, user } = useSession();
+  const { status, user, signOutEverywhere } = useSession();
 
   if (status === "loading") {
     return (
@@ -90,6 +90,22 @@ export function AccountProfile() {
           </div>
         </div>
       </dl>
+
+      <div className="mt-8 border-t border-border pt-5">
+        <p className="text-xs font-medium uppercase tracking-wide text-text-muted">
+          Session
+        </p>
+        <p className="mt-2 text-sm text-text-secondary">
+          Signed in on this device. You can also revoke sessions on every device.
+        </p>
+        <button
+          type="button"
+          onClick={() => void signOutEverywhere()}
+          className="mt-4 inline-flex items-center justify-center rounded-full border border-border px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:border-danger/40 hover:bg-danger-subtle hover:text-danger"
+        >
+          Log out everywhere
+        </button>
+      </div>
     </motion.div>
   );
 }

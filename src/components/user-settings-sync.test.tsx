@@ -41,6 +41,7 @@ describe("UserSettingsSync", () => {
         settings: { currency: "EUR", theme: "dark", accentColor: "violet" },
       },
       signOut: vi.fn(),
+      signOutEverywhere: vi.fn(),
     });
 
     render(<UserSettingsSync />);
@@ -55,6 +56,7 @@ describe("UserSettingsSync", () => {
       status: "loading",
       user: null,
       signOut: vi.fn(),
+      signOutEverywhere: vi.fn(),
     });
 
     render(<UserSettingsSync />);

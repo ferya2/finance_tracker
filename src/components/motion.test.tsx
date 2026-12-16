@@ -14,6 +14,7 @@ vi.mock("@/lib/supabase/client", () => ({
   getSession: mockGetSession,
   onAuthStateChange: mockOnAuthStateChange,
   signOut: vi.fn(),
+    signOutEverywhere: vi.fn(),
 }));
 
 /* jsdom has no IntersectionObserver; framer-motion's useInView needs one.
