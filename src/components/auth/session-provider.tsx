@@ -13,6 +13,7 @@ import {
   getSession,
   onAuthStateChange,
   signOut as requestSignOut,
+  signOutEverywhere as requestSignOutEverywhere,
 } from "@/lib/supabase/client";
 import {
   initialSessionState,
@@ -26,6 +27,7 @@ export interface SessionContextValue {
   status: AuthStatus;
   user: AuthUser | null;
   signOut: () => Promise<void>;
+  signOutEverywhere: () => Promise<void>;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -68,9 +70,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signOutEverywhere = useCallback(async () => {
+    try {
+      await requestSignOutEverywhere();
+    } finally {
+      dispatch({ type: "signOut" });
+    }
+  }, []);
+
   const value = useMemo(
-    () => ({ status: state.status, user: state.user, signOut }),
-    [state.status, state.user, signOut],
+    () => ({
+      status: state.status,
+      user: state.user,
+      signOut,
+      signOutEverywhere,
+    }),
+    [state.status, state.user, signOut, signOutEverywhere],
   );
 
   return (

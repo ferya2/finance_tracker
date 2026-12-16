@@ -9,6 +9,11 @@ import {
   settingsToMetadata,
   type UserSettingsUpdate,
 } from "@/lib/auth/settings";
+import {
+  normalizeSignOutScope,
+  sessionCookieOptions,
+  type SignOutScope,
+} from "@/lib/auth/session-security";
 import { validateSignUp } from "@/lib/auth/validate";
 import {
   checkAuthRateLimit,
@@ -16,6 +21,7 @@ import {
 } from "@/lib/security/rate-limit";
 
 export type { SupabaseClient };
+export type { SignOutScope };
 
 export interface Credentials {
   email: string;
@@ -30,7 +36,9 @@ export function createSupabaseClient(
   supabaseUrl: string,
   supabaseAnonKey: string,
 ): SupabaseClient {
-  return createBrowserClient(supabaseUrl, supabaseAnonKey);
+  return createBrowserClient(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: sessionCookieOptions(process.env.NODE_ENV === "production"),
+  });
 }
 
 let browserClient: SupabaseClient | null = null;
@@ -101,8 +109,14 @@ export async function resetPassword(email: string) {
   return getSupabaseClient().auth.resetPasswordForEmail(email);
 }
 
-export async function signOut() {
-  return getSupabaseClient().auth.signOut();
+export async function signOut(scope?: SignOutScope) {
+  return getSupabaseClient().auth.signOut({
+    scope: normalizeSignOutScope(scope),
+  });
+}
+
+export async function signOutEverywhere() {
+  return signOut("global");
 }
 
 export async function getSession() {

@@ -58,6 +58,7 @@ beforeEach(() => {
     status: "authenticated",
     user: { id: "user-1", email: "ada@example.com" },
     signOut: vi.fn(),
+    signOutEverywhere: vi.fn(),
   });
   mockSaveSavingsGoals.mockReset();
 });

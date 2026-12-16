@@ -27,6 +27,7 @@ vi.mock("@/lib/supabase/client", () => ({
   getSession: mockGetSession,
   onAuthStateChange: mockOnAuthStateChange,
   signOut: mockSignOut,
+  signOutEverywhere: vi.fn(),
 }));
 
 vi.mock("@/components/use-user-data", () => ({

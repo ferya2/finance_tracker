@@ -13,6 +13,7 @@ vi.mock("@/lib/supabase/client", () => ({
   getSession: mockGetSession,
   onAuthStateChange: mockOnAuthStateChange,
   signOut: mockSignOut,
+  signOutEverywhere: vi.fn(),
 }));
 
 function stubMatchMedia(matches: boolean) {

@@ -6,15 +6,21 @@ const { mockGetUser } = vi.hoisted(() => ({
   mockGetUser: vi.fn(),
 }));
 
+const { mockCreateServerClient } = vi.hoisted(() => ({
+  mockCreateServerClient: vi.fn(),
+}));
+
 vi.mock("@supabase/ssr", () => ({
-  createServerClient: vi.fn(() => ({
-    auth: { getUser: mockGetUser },
-  })),
+  createServerClient: mockCreateServerClient,
 }));
 
 describe("proxy", () => {
   beforeEach(() => {
     mockGetUser.mockReset();
+    mockCreateServerClient.mockReset();
+    mockCreateServerClient.mockImplementation(() => ({
+      auth: { getUser: mockGetUser },
+    }));
   });
 
   async function run(pathname: string, user: { id: string } | null) {
@@ -67,5 +73,17 @@ describe("proxy", () => {
     const response = await run("/login", null);
 
     expect(response.status).toBe(200);
+  });
+
+  it("configures the server client with secure session cookie options", async () => {
+    await run("/dashboard", { id: "user-1" });
+
+    expect(mockCreateServerClient).toHaveBeenCalledWith(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      expect.objectContaining({
+        cookieOptions: { path: "/", sameSite: "lax", secure: false },
+      }),
+    );
   });
 });

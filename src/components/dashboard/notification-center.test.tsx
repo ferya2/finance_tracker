@@ -15,6 +15,7 @@ vi.mock("@/components/auth/session-provider", () => ({
     status: "ready",
     user: { id: "user-1", email: "ada@example.com" },
     signOut: vi.fn(),
+    signOutEverywhere: vi.fn(),
   }),
 }));
 

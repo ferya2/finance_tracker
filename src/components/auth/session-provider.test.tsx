@@ -3,29 +3,39 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionProvider, useSession } from "./session-provider";
 
-const { mockGetSession, mockOnAuthStateChange, mockSignOut } = vi.hoisted(() => ({
+const {
+  mockGetSession,
+  mockOnAuthStateChange,
+  mockSignOut,
+  mockSignOutEverywhere,
+} = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
   mockOnAuthStateChange: vi.fn(),
   mockSignOut: vi.fn(),
+  mockSignOutEverywhere: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/client", () => ({
   getSession: mockGetSession,
   onAuthStateChange: mockOnAuthStateChange,
   signOut: mockSignOut,
+  signOutEverywhere: mockSignOutEverywhere,
 }));
 
 let authListener: ((event: string, session: unknown) => void) | null = null;
 let unsubscribe: ReturnType<typeof vi.fn>;
 
 function Consumer() {
-  const { status, user, signOut } = useSession();
+  const { status, user, signOut, signOutEverywhere } = useSession();
   return (
     <div>
       <output data-testid="status">{status}</output>
       <output data-testid="user">{user?.email ?? "none"}</output>
       <button type="button" onClick={() => void signOut()}>
         Log out
+      </button>
+      <button type="button" onClick={() => void signOutEverywhere()}>
+        Log out everywhere
       </button>
     </div>
   );
@@ -43,6 +53,7 @@ beforeEach(() => {
   mockGetSession.mockReset();
   mockOnAuthStateChange.mockReset();
   mockSignOut.mockReset();
+  mockSignOutEverywhere.mockReset();
   authListener = null;
   unsubscribe = vi.fn();
   mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
@@ -107,6 +118,25 @@ describe("SessionProvider", () => {
     await user.click(await screen.findByRole("button", { name: "Log out" }));
 
     expect(mockSignOut).toHaveBeenCalledOnce();
+    expect(await screen.findByText("signedOut")).toBeInTheDocument();
+  });
+
+  it("calls global sign-out and clears the local session", async () => {
+    mockSignOutEverywhere.mockResolvedValue({ error: null });
+    mockGetSession.mockResolvedValue({
+      data: {
+        session: { user: { id: "user-1", email: "ada@example.com" } },
+      },
+      error: null,
+    });
+    const user = userEvent.setup();
+
+    renderConsumer();
+    await user.click(
+      await screen.findByRole("button", { name: "Log out everywhere" }),
+    );
+
+    expect(mockSignOutEverywhere).toHaveBeenCalledOnce();
     expect(await screen.findByText("signedOut")).toBeInTheDocument();
   });
 
