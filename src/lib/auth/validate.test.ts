@@ -3,6 +3,7 @@ import {
   MIN_PASSWORD_LENGTH,
   hasErrors,
   validateLogin,
+  validatePasswordChange,
   validateResetPassword,
   validateSignUp,
 } from "./validate";
@@ -157,5 +158,77 @@ describe("hasErrors", () => {
 
   it("is true when any field has an error", () => {
     expect(hasErrors({ email: "Email is required." })).toBe(true);
+  });
+});
+
+describe("validatePasswordChange", () => {
+  it("returns no errors for a valid password change", () => {
+    expect(
+      validatePasswordChange({
+        currentPassword: "OldPass123!xx",
+        newPassword: "StrongPass1!2",
+        confirmPassword: "StrongPass1!2",
+      }),
+    ).toEqual({});
+  });
+
+  it("requires the current password", () => {
+    expect(
+      validatePasswordChange({
+        currentPassword: "",
+        newPassword: "StrongPass1!2",
+        confirmPassword: "StrongPass1!2",
+      }).currentPassword,
+    ).toBe("Current password is required.");
+  });
+
+  it("requires a new password", () => {
+    expect(
+      validatePasswordChange({
+        currentPassword: "OldPass123!xx",
+        newPassword: "",
+        confirmPassword: "",
+      }).newPassword,
+    ).toBe("New password is required.");
+  });
+
+  it("enforces the password policy on the new password", () => {
+    expect(
+      validatePasswordChange({
+        currentPassword: "OldPass123!xx",
+        newPassword: "weak",
+        confirmPassword: "weak",
+      }).newPassword,
+    ).toBe(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+  });
+
+  it("rejects reusing the current password", () => {
+    expect(
+      validatePasswordChange({
+        currentPassword: "StrongPass1!2",
+        newPassword: "StrongPass1!2",
+        confirmPassword: "StrongPass1!2",
+      }).newPassword,
+    ).toBe("New password must be different from current password.");
+  });
+
+  it("requires confirmation", () => {
+    expect(
+      validatePasswordChange({
+        currentPassword: "OldPass123!xx",
+        newPassword: "StrongPass1!2",
+        confirmPassword: "",
+      }).confirmPassword,
+    ).toBe("Confirm your new password.");
+  });
+
+  it("rejects a mismatched confirmation", () => {
+    expect(
+      validatePasswordChange({
+        currentPassword: "OldPass123!xx",
+        newPassword: "StrongPass1!2",
+        confirmPassword: "StrongPass1!3",
+      }).confirmPassword,
+    ).toBe("Passwords do not match.");
   });
 });

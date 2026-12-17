@@ -14,7 +14,7 @@ import {
   sessionCookieOptions,
   type SignOutScope,
 } from "@/lib/auth/session-security";
-import { validateSignUp } from "@/lib/auth/validate";
+import { validatePasswordChange, validateSignUp } from "@/lib/auth/validate";
 import {
   checkAuthRateLimit,
   rateLimitMessage,
@@ -107,6 +107,59 @@ export async function resetPassword(email: string) {
     };
   }
   return getSupabaseClient().auth.resetPasswordForEmail(email);
+}
+
+export async function changePassword({
+  email,
+  currentPassword,
+  newPassword,
+  confirmPassword,
+}: {
+  email: string;
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}) {
+  const limit = checkAuthRateLimit(`password:${email.trim().toLowerCase()}`);
+  if (!limit.allowed) {
+    return {
+      data: { user: null },
+      error: authError("AuthRateLimitError", rateLimitMessage(limit), 429),
+    };
+  }
+
+  const errors = validatePasswordChange({
+    currentPassword,
+    newPassword,
+    confirmPassword,
+  });
+  const message =
+    errors.currentPassword ?? errors.newPassword ?? errors.confirmPassword;
+  if (message) {
+    return {
+      data: { user: null },
+      error: authError("AuthValidationError", message, 400),
+    };
+  }
+
+  const client = getSupabaseClient();
+  const reauth = await client.auth.signInWithPassword({
+    email,
+    password: currentPassword,
+  });
+  if (reauth.error) {
+    return {
+      data: { user: null },
+      error: authError(
+        "AuthReauthenticationError",
+        "Current password is incorrect.",
+        401,
+      ),
+    };
+  }
+
+  const result = await client.auth.updateUser({ password: newPassword });
+  return { data: { user: result.data.user }, error: result.error };
 }
 
 export async function signOut(scope?: SignOutScope) {
