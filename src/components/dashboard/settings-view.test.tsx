@@ -5,9 +5,10 @@ import { CurrencyProvider } from "@/components/currency-provider";
 import { setAccentColor, setTheme } from "@/components/dark-mode-toggle";
 import { SettingsView } from "./settings-view";
 
-const { mockUseSession, mockUpdateUserSettings } = vi.hoisted(() => ({
+const { mockUseSession, mockUpdateUserSettings, mockChangePassword } = vi.hoisted(() => ({
   mockUseSession: vi.fn(),
   mockUpdateUserSettings: vi.fn(),
+  mockChangePassword: vi.fn(),
 }));
 
 vi.mock("@/components/auth/session-provider", () => ({
@@ -16,6 +17,7 @@ vi.mock("@/components/auth/session-provider", () => ({
 
 vi.mock("@/lib/supabase/client", () => ({
   updateUserSettings: mockUpdateUserSettings,
+  changePassword: mockChangePassword,
 }));
 
 function stubMatchMedia(matches: boolean) {
@@ -58,6 +60,8 @@ beforeEach(() => {
   });
   mockUpdateUserSettings.mockReset();
   mockUpdateUserSettings.mockResolvedValue({ error: null });
+  mockChangePassword.mockReset();
+  mockChangePassword.mockResolvedValue({ error: null });
 });
 
 afterEach(() => {
@@ -74,6 +78,7 @@ describe("SettingsView", () => {
     expect(screen.getByText("Profile")).toBeInTheDocument();
     expect(screen.getByText("Preferences")).toBeInTheDocument();
     expect(screen.getByText("Notifications")).toBeInTheDocument();
+    expect(screen.getByText("Security")).toBeInTheDocument();
     expect(screen.getByText("Your data")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Ada Lovelace")).toBeInTheDocument();
     expect(screen.getByDisplayValue("ada@example.com")).toBeInTheDocument();
@@ -160,5 +165,50 @@ describe("SettingsView", () => {
 
     await user.click(switchEl);
     expect(switchEl).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("validates password change before calling the client", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.click(screen.getByRole("button", { name: "Update password" }));
+
+    expect(await screen.findByText("Current password is required.")).toBeInTheDocument();
+    expect(screen.getByText("New password is required.")).toBeInTheDocument();
+    expect(screen.getByText("Confirm your new password.")).toBeInTheDocument();
+    expect(mockChangePassword).not.toHaveBeenCalled();
+  });
+
+  it("submits a password change after re-auth fields are valid", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.type(screen.getByLabelText("Current password"), "OldPass123!xx");
+    await user.type(screen.getByLabelText("New password"), "StrongPass1!2");
+    await user.type(screen.getByLabelText("Confirm new password"), "StrongPass1!2");
+    await user.click(screen.getByRole("button", { name: "Update password" }));
+
+    expect(mockChangePassword).toHaveBeenCalledWith({
+      email: "ada@example.com",
+      currentPassword: "OldPass123!xx",
+      newPassword: "StrongPass1!2",
+      confirmPassword: "StrongPass1!2",
+    });
+    expect(await screen.findByText(/Password updated/i)).toBeInTheDocument();
+  });
+
+  it("shows a server error when password change fails", async () => {
+    const user = userEvent.setup();
+    mockChangePassword.mockResolvedValue({
+      error: new Error("Current password is incorrect."),
+    });
+    renderSettings();
+
+    await user.type(screen.getByLabelText("Current password"), "OldPass123!xx");
+    await user.type(screen.getByLabelText("New password"), "StrongPass1!2");
+    await user.type(screen.getByLabelText("Confirm new password"), "StrongPass1!2");
+    await user.click(screen.getByRole("button", { name: "Update password" }));
+
+    expect(await screen.findByText("Current password is incorrect.")).toBeInTheDocument();
   });
 });

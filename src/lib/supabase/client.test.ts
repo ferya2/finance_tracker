@@ -7,6 +7,7 @@ import {
   getSupabaseClient,
   onAuthStateChange,
   resetPassword,
+  changePassword,
   signInWithPassword,
   signOut,
   signOutEverywhere,
@@ -259,5 +260,49 @@ describe("auth helpers", () => {
       },
     });
     expect(result).toEqual({ error: null });
+  });
+  it("changes a password after re-authenticating the current password", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({ error: null });
+    mockAuth.updateUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+
+    const result = await changePassword({
+      email: "a@b.com",
+      currentPassword: "OldPass123!xx",
+      newPassword: "StrongPass1!2",
+      confirmPassword: "StrongPass1!2",
+    });
+
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledWith({
+      email: "a@b.com",
+      password: "OldPass123!xx",
+    });
+    expect(mockAuth.updateUser).toHaveBeenCalledWith({ password: "StrongPass1!2" });
+    expect(result.error).toBeNull();
+  });
+
+  it("rejects password change when re-authentication fails", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({ error: { message: "bad" } });
+
+    const result = await changePassword({
+      email: "a@b.com",
+      currentPassword: "wrong",
+      newPassword: "StrongPass1!2",
+      confirmPassword: "StrongPass1!2",
+    });
+
+    expect(mockAuth.updateUser).not.toHaveBeenCalled();
+    expect(result.error?.message).toMatch(/Current password is incorrect/);
+  });
+
+  it("rejects password change when the new password is weak", async () => {
+    const result = await changePassword({
+      email: "a@b.com",
+      currentPassword: "OldPass123!xx",
+      newPassword: "weak",
+      confirmPassword: "weak",
+    });
+
+    expect(mockAuth.signInWithPassword).not.toHaveBeenCalled();
+    expect(result.error?.message).toMatch(/at least 12 characters/);
   });
 });

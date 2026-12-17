@@ -382,3 +382,8 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
   via a Supabase server client (`getUser`) that redirects unauthenticated
   requests to `/login`, backed by server-guard unit tests (complements the
   existing proxy redirect).
+
+- Day 105 sensitive-op re-auth: Settings adds a password change flow that
+  re-authenticates with the current password, enforces the password policy and
+  confirmation match, then updates the password with clear success/error
+  feedback (pure validation + mocked client/UI tests).

@@ -8,7 +8,17 @@ import {
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Check, Download, Loader2, Palette, Save, User } from "lucide-react";
+import {
+  AlertCircle,
+  Bell,
+  Check,
+  Download,
+  KeyRound,
+  Loader2,
+  Palette,
+  Save,
+  User,
+} from "lucide-react";
 import { useSession } from "@/components/auth/session-provider";
 import { useCurrency } from "@/components/currency-provider";
 import {
@@ -22,10 +32,11 @@ import { PageShell } from "@/components/dashboard/page-shell";
 import { usePrefersReducedMotion } from "@/components/use-prefers-reduced-motion";
 import { getDisplayName } from "@/lib/auth/account";
 import { normalizeDisplayName } from "@/lib/auth/settings";
+import { hasErrors, validatePasswordChange } from "@/lib/auth/validate";
 import { ACCENT_PALETTES } from "@/lib/finance/accent-color";
 import { SUPPORTED_CURRENCIES } from "@/lib/finance/currency";
 import { sanitizeCurrencyCode } from "@/lib/finance/currency-settings";
-import { updateUserSettings } from "@/lib/supabase/client";
+import { changePassword, updateUserSettings } from "@/lib/supabase/client";
 
 function Field({
   label,
@@ -131,6 +142,21 @@ export function SettingsView() {
   const [displayName, setDisplayName] = useState(profileName);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordTouched, setPasswordTouched] = useState<{
+    currentPassword?: boolean;
+    newPassword?: boolean;
+    confirmPassword?: boolean;
+  }>({});
+  const [passwordErrors, setPasswordErrors] = useState<{
+    currentPassword?: string;
+    newPassword?: string;
+    confirmPassword?: string;
+  }>({});
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState<Feedback | null>(null);
 
   useEffect(() => {
     if (!profileKey || appliedProfile.current === profileKey) return;
@@ -167,6 +193,63 @@ export function SettingsView() {
       });
     } finally {
       setSaving(false);
+    }
+  }
+
+  function validatePasswordField(
+    name: "currentPassword" | "newPassword" | "confirmPassword",
+    values = { currentPassword, newPassword, confirmPassword },
+  ) {
+    const errors = validatePasswordChange(values);
+    setPasswordErrors((prev) => ({ ...prev, [name]: errors[name] }));
+  }
+
+  async function handlePasswordChange() {
+    setPasswordTouched({
+      currentPassword: true,
+      newPassword: true,
+      confirmPassword: true,
+    });
+    const values = { currentPassword, newPassword, confirmPassword };
+    const errors = validatePasswordChange(values);
+    setPasswordErrors(errors);
+    if (hasErrors(errors)) return;
+
+    if (!user?.email) {
+      setPasswordFeedback({
+        tone: "error",
+        message: "Your account email is missing. Please sign in again.",
+      });
+      return;
+    }
+
+    setChangingPassword(true);
+    setPasswordFeedback(null);
+    try {
+      const { error } = await changePassword({
+        email: user.email,
+        ...values,
+      });
+      if (error) throw error;
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordTouched({});
+      setPasswordErrors({});
+      setPasswordFeedback({
+        tone: "success",
+        message: "Password updated. Your current password was re-verified first.",
+      });
+    } catch (error) {
+      setPasswordFeedback({
+        tone: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Could not update password. Please try again.",
+      });
+    } finally {
+      setChangingPassword(false);
     }
   }
 
@@ -292,9 +375,160 @@ export function SettingsView() {
           </SectionCard>
 
           <SectionCard
+            icon={<KeyRound className="h-4 w-4" />}
+            title="Security"
+            index={3}
+          >
+            <p className="text-sm text-text-secondary">
+              Sensitive changes require your current password before they take
+              effect.
+            </p>
+
+            <div className="mt-5 grid gap-4">
+              <Field label="Current password">
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(event) => {
+                    setCurrentPassword(event.target.value);
+                    if (passwordTouched.currentPassword) {
+                      validatePasswordField("currentPassword", {
+                        currentPassword: event.target.value,
+                        newPassword,
+                        confirmPassword,
+                      });
+                    }
+                  }}
+                  onBlur={() => {
+                    setPasswordTouched((prev) => ({ ...prev, currentPassword: true }));
+                    validatePasswordField("currentPassword");
+                  }}
+                  className={inputClassName}
+                  placeholder="Enter your current password"
+                  aria-invalid={Boolean(
+                    passwordTouched.currentPassword && passwordErrors.currentPassword,
+                  )}
+                />
+                {passwordTouched.currentPassword && passwordErrors.currentPassword && (
+                  <p role="alert" className="text-xs font-medium text-danger">
+                    {passwordErrors.currentPassword}
+                  </p>
+                )}
+              </Field>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="New password">
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(event) => {
+                      setNewPassword(event.target.value);
+                      if (passwordTouched.newPassword) {
+                        validatePasswordField("newPassword", {
+                          currentPassword,
+                          newPassword: event.target.value,
+                          confirmPassword,
+                        });
+                      }
+                    }}
+                    onBlur={() => {
+                      setPasswordTouched((prev) => ({ ...prev, newPassword: true }));
+                      validatePasswordField("newPassword");
+                    }}
+                    className={inputClassName}
+                    placeholder="Create a strong password"
+                    aria-invalid={Boolean(
+                      passwordTouched.newPassword && passwordErrors.newPassword,
+                    )}
+                  />
+                  {passwordTouched.newPassword && passwordErrors.newPassword && (
+                    <p role="alert" className="text-xs font-medium text-danger">
+                      {passwordErrors.newPassword}
+                    </p>
+                  )}
+                </Field>
+
+                <Field label="Confirm new password">
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(event) => {
+                      setConfirmPassword(event.target.value);
+                      if (passwordTouched.confirmPassword) {
+                        validatePasswordField("confirmPassword", {
+                          currentPassword,
+                          newPassword,
+                          confirmPassword: event.target.value,
+                        });
+                      }
+                    }}
+                    onBlur={() => {
+                      setPasswordTouched((prev) => ({ ...prev, confirmPassword: true }));
+                      validatePasswordField("confirmPassword");
+                    }}
+                    className={inputClassName}
+                    placeholder="Repeat the new password"
+                    aria-invalid={Boolean(
+                      passwordTouched.confirmPassword && passwordErrors.confirmPassword,
+                    )}
+                  />
+                  {passwordTouched.confirmPassword && passwordErrors.confirmPassword && (
+                    <p role="alert" className="text-xs font-medium text-danger">
+                      {passwordErrors.confirmPassword}
+                    </p>
+                  )}
+                </Field>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-col items-start gap-2">
+              <AnimatePresence initial={false}>
+                {passwordFeedback && (
+                  <motion.p
+                    key={passwordFeedback.message}
+                    role={passwordFeedback.tone === "error" ? "alert" : "status"}
+                    initial={reduced ? false : { opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className={`flex items-start gap-2 text-sm ${
+                      passwordFeedback.tone === "error"
+                        ? "text-danger"
+                        : "text-success"
+                    }`}
+                  >
+                    {passwordFeedback.tone === "error" ? (
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    ) : (
+                      <Check className="mt-0.5 h-4 w-4 shrink-0" />
+                    )}
+                    {passwordFeedback.message}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+
+              <button
+                type="button"
+                onClick={() => void handlePasswordChange()}
+                disabled={changingPassword}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-surface px-5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-subtle hover:text-text disabled:opacity-60"
+              >
+                {changingPassword ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <KeyRound className="h-4 w-4" />
+                )}
+                {changingPassword ? "Updating password…" : "Update password"}
+              </button>
+            </div>
+          </SectionCard>
+
+          <SectionCard
             icon={<Download className="h-4 w-4" />}
             title="Your data"
-            index={3}
+            index={4}
           >
             <p className="text-sm text-text-secondary">
               Export everything you need — coming later this year.
