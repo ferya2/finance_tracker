@@ -214,7 +214,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 ### Week 16 — Auth & session security
 - [x] **Day 102 — Auth hardening.** Email confirmation on, strong password policy.
 - [x] **Day 103 — Session security.** Secure cookies, refresh, logout-everywhere.
-- [ ] **Day 104 — Route guard audit.** Enforce auth server-side, not just client.
+- [x] **Day 104 — Route guard audit.** Enforce auth server-side, not just client.
 - [ ] **Day 105 — Sensitive-op re-auth.** Password change + re-auth prompts.
 - [ ] **Day 106 — Brute-force protection.** Login lockout / backoff.
 - [ ] **Day 107 — CSRF protection.** Protect mutating actions.

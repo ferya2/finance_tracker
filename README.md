@@ -377,3 +377,8 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
 - Day 101 DB security docs: added `SECURITY.md` documenting the trust boundaries, database threat model (RLS, least-privilege writes, validation, injection, rate limiting, secrets) and the owner-scoped table/storage coverage.
 - Day 102 auth hardening: documented the Supabase **Confirm email** setting and added a pure 12-character mixed-case/number/symbol password policy enforced in sign-up validation, the auth wrapper and an animated requirements checklist, with tests.
 - Day 103 session security: auth cookies now use explicit secure/lax options in both browser and proxy Supabase clients, session refresh keeps the same cookie policy, and the account page adds a "Log out everywhere" action (global sign-out) backed by session-security tests.
+
+- Day 104 route guard audit: the dashboard layout now enforces auth server-side
+  via a Supabase server client (`getUser`) that redirects unauthenticated
+  requests to `/login`, backed by server-guard unit tests (complements the
+  existing proxy redirect).
