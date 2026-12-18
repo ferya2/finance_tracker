@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AUTH_RATE_LIMIT } from "@/lib/finance/rate-limit";
+import { SIGN_IN_RATE_LIMIT } from "@/lib/finance/rate-limit";
 import { resetRateLimits } from "@/lib/security/rate-limit";
 import {
   createSupabaseClient,
@@ -159,7 +159,7 @@ describe("auth helpers", () => {
       error: null,
     });
 
-    for (let i = 0; i < AUTH_RATE_LIMIT.limit; i += 1) {
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
       const result = await signInWithPassword({
         email: "a@b.com",
         password: "secret",
@@ -173,7 +173,75 @@ describe("auth helpers", () => {
     });
 
     expect(blocked.error?.message).toMatch(/Too many attempts/);
-    expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(AUTH_RATE_LIMIT.limit);
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(SIGN_IN_RATE_LIMIT.limit);
+  });
+
+  it("locks out after repeated failed sign-ins and resets on success", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { name: "AuthApiError", message: "Invalid login credentials", status: 400 },
+    });
+
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
+      const result = await signInWithPassword({
+        email: "a@b.com",
+        password: "wrong",
+      });
+      expect(result.error?.message).toBe("Invalid login credentials");
+    }
+
+    // The next attempt is blocked before calling Supabase (backoff/lockout).
+    const blocked = await signInWithPassword({
+      email: "a@b.com",
+      password: "wrong",
+    });
+    expect(blocked.error?.message).toMatch(/Too many attempts/);
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(SIGN_IN_RATE_LIMIT.limit);
+
+    // A different account is unaffected.
+    mockAuth.signInWithPassword.mockResolvedValueOnce({
+      data: { user: { id: "user-2" }, session: null },
+      error: null,
+    });
+    const other = await signInWithPassword({
+      email: "other@b.com",
+      password: "secret",
+    });
+    expect(other.error).toBeNull();
+  });
+
+  it("clears failed sign-in backoff after a successful login", async () => {
+    mockAuth.signInWithPassword
+      .mockResolvedValueOnce({
+        data: { user: null, session: null },
+        error: { name: "AuthApiError", message: "Invalid login credentials", status: 400 },
+      })
+      .mockResolvedValueOnce({
+        data: { user: { id: "user-1" }, session: null },
+        error: null,
+      })
+      .mockResolvedValue({
+        data: { user: { id: "user-1" }, session: null },
+        error: null,
+      });
+
+    const failed = await signInWithPassword({ email: "a@b.com", password: "wrong" });
+    expect(failed.error?.message).toBe("Invalid login credentials");
+
+    const ok = await signInWithPassword({ email: "a@b.com", password: "right" });
+    expect(ok.error).toBeNull();
+
+    // Failure history is cleared so backoff does not escalate, while the
+    // normal per-window throttle still applies.
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit - 2; i += 1) {
+      const result = await signInWithPassword({ email: "a@b.com", password: "right" });
+      expect(result.error).toBeNull();
+    }
+    const blocked = await signInWithPassword({
+      email: "a@b.com",
+      password: "right",
+    });
+    expect(blocked.error?.message).toMatch(/Too many attempts/);
   });
 
   it("sends a password reset email", async () => {

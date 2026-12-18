@@ -387,3 +387,8 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
   re-authenticates with the current password, enforces the password policy and
   confirmation match, then updates the password with clear success/error
   feedback (pure validation + mocked client/UI tests).
+
+- Day 106 brute-force protection: sign-in uses a stricter per-email limit with
+  progressive lockout backoff after repeated failed passwords (cleared on
+  successful login), returning a retry hint instead of calling Supabase; pure
+  rule logic is unit-tested alongside mocked client tests.
