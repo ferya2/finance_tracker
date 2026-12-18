@@ -17,7 +17,10 @@ import {
 import { validatePasswordChange, validateSignUp } from "@/lib/auth/validate";
 import {
   checkAuthRateLimit,
+  checkSignInRateLimit,
+  clearFailedSignIns,
   rateLimitMessage,
+  recordFailedSignIn,
 } from "@/lib/security/rate-limit";
 
 export type { SupabaseClient };
@@ -85,17 +88,27 @@ export async function signUp({ email, password }: Credentials) {
 }
 
 export async function signInWithPassword({ email, password }: Credentials) {
-  const limit = checkAuthRateLimit(`signin:${email.trim().toLowerCase()}`);
+  const key = email.trim().toLowerCase();
+  const limit = checkSignInRateLimit(key);
   if (!limit.allowed) {
     return {
       data: { user: null, session: null },
       error: authError("AuthRateLimitError", rateLimitMessage(limit), 429),
     };
   }
-  return getSupabaseClient().auth.signInWithPassword({
+
+  const result = await getSupabaseClient().auth.signInWithPassword({
     email,
     password,
   });
+
+  if (result.error) {
+    recordFailedSignIn(key);
+  } else {
+    clearFailedSignIns(key);
+  }
+
+  return result;
 }
 
 export async function resetPassword(email: string) {

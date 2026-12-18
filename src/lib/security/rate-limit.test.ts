@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AUTH_RATE_LIMIT, WRITE_RATE_LIMIT } from "@/lib/finance/rate-limit";
+import { AUTH_RATE_LIMIT, SIGN_IN_RATE_LIMIT, WRITE_RATE_LIMIT } from "@/lib/finance/rate-limit";
 import {
   checkAuthRateLimit,
+  checkSignInRateLimit,
   checkWriteRateLimit,
+  clearFailedSignIns,
   rateLimitMessage,
+  recordFailedSignIn,
   resetRateLimits,
 } from "./rate-limit";
 
@@ -20,19 +23,19 @@ afterEach(() => {
 describe("security rate limiter", () => {
   it("allows auth attempts up to the configured limit, then blocks", () => {
     for (let i = 0; i < AUTH_RATE_LIMIT.limit; i += 1) {
-      expect(checkAuthRateLimit("signin:a@b.com").allowed).toBe(true);
+      expect(checkAuthRateLimit("signup:a@b.com").allowed).toBe(true);
     }
-    const blocked = checkAuthRateLimit("signin:a@b.com");
+    const blocked = checkAuthRateLimit("signup:a@b.com");
     expect(blocked.allowed).toBe(false);
     expect(blocked.retryAfterMs).toBeGreaterThan(0);
   });
 
   it("tracks auth actions per key so one account cannot lock another", () => {
     for (let i = 0; i < AUTH_RATE_LIMIT.limit; i += 1) {
-      checkAuthRateLimit("signin:a@b.com");
+      checkAuthRateLimit("signup:a@b.com");
     }
-    expect(checkAuthRateLimit("signin:a@b.com").allowed).toBe(false);
-    expect(checkAuthRateLimit("signin:c@d.com").allowed).toBe(true);
+    expect(checkAuthRateLimit("signup:a@b.com").allowed).toBe(false);
+    expect(checkAuthRateLimit("signup:c@d.com").allowed).toBe(true);
   });
 
   it("throttles writes independently of auth", () => {
@@ -62,5 +65,64 @@ describe("security rate limiter", () => {
       attempts: [],
     });
     expect(message).toContain("13s");
+  });
+});
+
+describe("sign-in lockout", () => {
+  it("allows sign-in attempts up to the sign-in limit, then blocks", () => {
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
+      expect(checkSignInRateLimit("a@b.com").allowed).toBe(true);
+    }
+    const blocked = checkSignInRateLimit("a@b.com");
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.retryAfterMs).toBeGreaterThan(0);
+  });
+
+  it("applies progressive backoff after repeated failed sign-ins", () => {
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
+      recordFailedSignIn("a@b.com");
+    }
+
+    // Fill the (now stricter) window so the next attempt is denied.
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
+      expect(checkSignInRateLimit("a@b.com").allowed).toBe(true);
+    }
+    const blocked = checkSignInRateLimit("a@b.com");
+    expect(blocked.allowed).toBe(false);
+    // With one extra failure over the limit the window doubles.
+    expect(blocked.retryAfterMs).toBeGreaterThan(SIGN_IN_RATE_LIMIT.windowMs);
+  });
+
+  it("clears failure history on a successful sign-in", () => {
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit + 2; i += 1) {
+      recordFailedSignIn("a@b.com");
+    }
+
+    clearFailedSignIns("a@b.com");
+
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
+      expect(checkSignInRateLimit("a@b.com").allowed).toBe(true);
+    }
+    expect(checkSignInRateLimit("a@b.com").allowed).toBe(false);
+  });
+
+  it("keeps lockout state per account", () => {
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
+      recordFailedSignIn("a@b.com");
+      checkSignInRateLimit("a@b.com");
+    }
+    expect(checkSignInRateLimit("a@b.com").allowed).toBe(false);
+    expect(checkSignInRateLimit("other@b.com").allowed).toBe(true);
+  });
+
+  it("resets lockout state with resetRateLimits", () => {
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
+      recordFailedSignIn("a@b.com");
+      checkSignInRateLimit("a@b.com");
+    }
+    expect(checkSignInRateLimit("a@b.com").allowed).toBe(false);
+
+    resetRateLimits();
+    expect(checkSignInRateLimit("a@b.com").allowed).toBe(true);
   });
 });

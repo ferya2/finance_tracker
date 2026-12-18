@@ -35,7 +35,20 @@ export interface RateLimiter {
 
 /** Conservative client-side throttles used across the app. */
 export const AUTH_RATE_LIMIT: RateLimitRule = { limit: 8, windowMs: 60_000 };
+export const SIGN_IN_RATE_LIMIT: RateLimitRule = { limit: 5, windowMs: 60_000 };
 export const WRITE_RATE_LIMIT: RateLimitRule = { limit: 40, windowMs: 60_000 };
+
+/**
+ * Login-specific rule that backs off harder after repeated failed attempts.
+ * Each failed attempt within the window adds another full window of lockout on
+ * top of the base retry delay, so brute-force guessing gets progressively
+ * slower without blocking successful sign-ins.
+ */
+export function signInLockoutRule(failedAttempts: number): RateLimitRule {
+  const base = SIGN_IN_RATE_LIMIT;
+  const extra = Math.max(0, Math.floor(failedAttempts) - base.limit + 1);
+  return { limit: base.limit, windowMs: base.windowMs * (1 + extra) };
+}
 
 function withinWindow(attempts: readonly number[], windowStart: number, now: number): number[] {
   return attempts

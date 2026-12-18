@@ -3,6 +3,8 @@ import {
   AUTH_RATE_LIMIT,
   createRateLimiter,
   evaluateRateLimit,
+  SIGN_IN_RATE_LIMIT,
+  signInLockoutRule,
   WRITE_RATE_LIMIT,
   type RateLimitRule,
 } from "./rate-limit";
@@ -127,12 +129,37 @@ describe("createRateLimiter", () => {
   });
 });
 
+describe("signInLockoutRule", () => {
+  it("uses the base rule before the threshold is exceeded", () => {
+    expect(signInLockoutRule(0)).toEqual(SIGN_IN_RATE_LIMIT);
+    expect(signInLockoutRule(SIGN_IN_RATE_LIMIT.limit - 1)).toEqual(
+      SIGN_IN_RATE_LIMIT,
+    );
+  });
+
+  it("extends the lockout window as failures grow", () => {
+    const atLimit = signInLockoutRule(SIGN_IN_RATE_LIMIT.limit);
+    const overLimit = signInLockoutRule(SIGN_IN_RATE_LIMIT.limit + 2);
+    expect(atLimit.windowMs).toBe(SIGN_IN_RATE_LIMIT.windowMs * 2);
+    expect(overLimit.windowMs).toBe(SIGN_IN_RATE_LIMIT.windowMs * 4);
+    expect(overLimit.limit).toBe(SIGN_IN_RATE_LIMIT.limit);
+  });
+
+  it("clamps negative or fractional attempts", () => {
+    expect(signInLockoutRule(-3)).toEqual(SIGN_IN_RATE_LIMIT);
+    expect(signInLockoutRule(SIGN_IN_RATE_LIMIT.limit + 0.9)).toEqual(
+      signInLockoutRule(SIGN_IN_RATE_LIMIT.limit),
+    );
+  });
+});
+
 describe("default rules", () => {
   it("are positive and bounded", () => {
-    for (const rule of [AUTH_RATE_LIMIT, WRITE_RATE_LIMIT]) {
+    for (const rule of [AUTH_RATE_LIMIT, SIGN_IN_RATE_LIMIT, WRITE_RATE_LIMIT]) {
       expect(rule.limit).toBeGreaterThan(0);
       expect(rule.windowMs).toBeGreaterThan(0);
     }
+    expect(SIGN_IN_RATE_LIMIT.limit).toBeLessThanOrEqual(AUTH_RATE_LIMIT.limit);
     expect(AUTH_RATE_LIMIT.limit).toBeLessThan(WRITE_RATE_LIMIT.limit);
   });
 });
