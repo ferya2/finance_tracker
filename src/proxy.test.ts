@@ -23,9 +23,19 @@ describe("proxy", () => {
     }));
   });
 
-  async function run(pathname: string, user: { id: string } | null) {
+  async function run(
+    pathname: string,
+    user: { id: string } | null,
+    init?: { method?: string; origin?: string; referer?: string },
+  ) {
     mockGetUser.mockResolvedValue({ data: { user } });
-    const request = new NextRequest(new URL(pathname, "https://example.com"));
+    const headers = new Headers();
+    if (init?.origin !== undefined) headers.set("origin", init.origin);
+    if (init?.referer !== undefined) headers.set("referer", init.referer);
+    const request = new NextRequest(new URL(pathname, "https://example.com"), {
+      method: init?.method,
+      headers,
+    });
     return proxy(request);
   }
 
@@ -85,5 +95,42 @@ describe("proxy", () => {
         cookieOptions: { path: "/", sameSite: "lax", secure: false },
       }),
     );
+  });
+
+  it("rejects a cross-site POST before touching auth", async () => {
+    const response = await run("/login", null, {
+      method: "POST",
+      origin: "https://evil.example.com",
+    });
+
+    expect(response.status).toBe(403);
+    expect(mockCreateServerClient).not.toHaveBeenCalled();
+  });
+
+  it("rejects a mutating request with no origin", async () => {
+    const response = await run("/dashboard", { id: "user-1" }, {
+      method: "POST",
+    });
+
+    expect(response.status).toBe(403);
+    expect(mockGetUser).not.toHaveBeenCalled();
+  });
+
+  it("allows same-origin POST requests", async () => {
+    const response = await run("/dashboard", { id: "user-1" }, {
+      method: "POST",
+      origin: "https://example.com",
+    });
+
+    expect(response.status).toBe(200);
+  });
+
+  it("allows same-origin mutating requests via Referer fallback", async () => {
+    const response = await run("/dashboard", { id: "user-1" }, {
+      method: "DELETE",
+      referer: "https://example.com/dashboard/settings",
+    });
+
+    expect(response.status).toBe(200);
   });
 });

@@ -217,7 +217,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 104 — Route guard audit.** Enforce auth server-side, not just client.
 - [x] **Day 105 — Sensitive-op re-auth.** Password change + re-auth prompts.
 - [x] **Day 106 — Brute-force protection.** Login lockout / backoff.
-- [ ] **Day 107 — CSRF protection.** Protect mutating actions.
+- [x] **Day 107 — CSRF protection.** Protect mutating actions.
 - [ ] **Day 108 — Auth security tests.**
 
 ### Week 17 — App / web security
