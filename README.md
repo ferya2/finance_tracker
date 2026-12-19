@@ -392,3 +392,7 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
   progressive lockout backoff after repeated failed passwords (cleared on
   successful login), returning a retry hint instead of calling Supabase; pure
   rule logic is unit-tested alongside mocked client tests.
+
+- Day 107 CSRF protection: the Next.js proxy now rejects cross-site mutating
+  requests (POST/PUT/PATCH/DELETE) unless Origin/Referer matches an allowed
+  same-site origin, with pure helpers and proxy tests.

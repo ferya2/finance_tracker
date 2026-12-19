@@ -2,8 +2,23 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getRouteAction } from "@/lib/auth/routes";
 import { sessionCookieOptions } from "@/lib/auth/session-security";
+import { buildAllowedOrigins, checkCsrf } from "@/lib/security/csrf";
 
 export async function proxy(request: NextRequest) {
+  const csrf = checkCsrf({
+    method: request.method,
+    origin: request.headers.get("origin"),
+    referer: request.headers.get("referer"),
+    allowedOrigins: buildAllowedOrigins({
+      requestOrigin: request.nextUrl.origin,
+      siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    }),
+  });
+
+  if (!csrf.allowed) {
+    return new NextResponse("Forbidden", { status: 403 });
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
