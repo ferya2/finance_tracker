@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SIGN_IN_RATE_LIMIT } from "@/lib/finance/rate-limit";
+import { AUTH_RATE_LIMIT, SIGN_IN_RATE_LIMIT } from "@/lib/finance/rate-limit";
 import { resetRateLimits } from "@/lib/security/rate-limit";
 import {
   createSupabaseClient,
@@ -176,6 +176,28 @@ describe("auth helpers", () => {
     expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(SIGN_IN_RATE_LIMIT.limit);
   });
 
+  it("applies sign-in throttling case-insensitively for the same account", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: null,
+    });
+
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
+      const result = await signInWithPassword({
+        email: i % 2 === 0 ? "A@B.COM" : "  a@b.com  ",
+        password: "secret",
+      });
+      expect(result.error).toBeNull();
+    }
+
+    const blocked = await signInWithPassword({
+      email: "a@b.com",
+      password: "secret",
+    });
+    expect(blocked.error?.message).toMatch(/Too many attempts/);
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(SIGN_IN_RATE_LIMIT.limit);
+  });
+
   it("locks out after repeated failed sign-ins and resets on success", async () => {
     mockAuth.signInWithPassword.mockResolvedValue({
       data: { user: null, session: null },
@@ -251,6 +273,79 @@ describe("auth helpers", () => {
 
     expect(mockAuth.resetPasswordForEmail).toHaveBeenCalledWith("a@b.com");
     expect(result).toEqual({ error: null });
+  });
+
+  it("throttles repeated sign-up attempts for the same email", async () => {
+    mockAuth.signUp.mockResolvedValue({
+      data: { user: { id: "user-1" }, session: null },
+      error: null,
+    });
+
+    for (let i = 0; i < AUTH_RATE_LIMIT.limit; i += 1) {
+      const result = await signUp({ email: "a@b.com", password: "StrongPass1!" });
+      expect(result.error).toBeNull();
+    }
+
+    const blocked = await signUp({ email: "a@b.com", password: "StrongPass1!" });
+    expect(blocked.error?.message).toMatch(/Too many attempts/);
+    expect(mockAuth.signUp).toHaveBeenCalledTimes(AUTH_RATE_LIMIT.limit);
+  });
+
+  it("throttles repeated password reset requests for the same email", async () => {
+    mockAuth.resetPasswordForEmail.mockResolvedValue({ error: null });
+
+    for (let i = 0; i < AUTH_RATE_LIMIT.limit; i += 1) {
+      const result = await resetPassword("a@b.com");
+      expect(result.error).toBeNull();
+    }
+
+    const blocked = await resetPassword("a@b.com");
+    expect(blocked.error?.message).toMatch(/Too many attempts/);
+    expect(mockAuth.resetPasswordForEmail).toHaveBeenCalledTimes(
+      AUTH_RATE_LIMIT.limit,
+    );
+  });
+
+  it("does not count a rejected sign-up attempt against the sign-in limit", async () => {
+    const weak = await signUp({ email: "a@b.com", password: "weak" });
+    expect(weak.error?.message).toMatch(/at least 12 characters/);
+
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: { user: { id: "user-1" }, session: null },
+      error: null,
+    });
+
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
+      const result = await signInWithPassword({ email: "a@b.com", password: "ok" });
+      expect(result.error).toBeNull();
+    }
+
+    const blocked = await signInWithPassword({ email: "a@b.com", password: "ok" });
+    expect(blocked.error?.message).toMatch(/Too many attempts/);
+  });
+
+  it("throttles repeated password change attempts for the same account", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({ error: null });
+    mockAuth.updateUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+
+    for (let i = 0; i < AUTH_RATE_LIMIT.limit; i += 1) {
+      const result = await changePassword({
+        email: "a@b.com",
+        currentPassword: "OldPass123!xx",
+        newPassword: "StrongPass1!2",
+        confirmPassword: "StrongPass1!2",
+      });
+      expect(result.error).toBeNull();
+    }
+
+    const blocked = await changePassword({
+      email: "a@b.com",
+      currentPassword: "OldPass123!xx",
+      newPassword: "StrongPass1!2",
+      confirmPassword: "StrongPass1!2",
+    });
+    expect(blocked.error?.message).toMatch(/Too many attempts/);
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledTimes(AUTH_RATE_LIMIT.limit);
   });
 
   it("signs the current user out of the local session by default", async () => {
