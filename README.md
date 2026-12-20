@@ -396,3 +396,7 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
 - Day 107 CSRF protection: the Next.js proxy now rejects cross-site mutating
   requests (POST/PUT/PATCH/DELETE) unless Origin/Referer matches an allowed
   same-site origin, with pure helpers and proxy tests.
+
+- Day 108 auth security tests: added mocked coverage for sign-up/reset/password-
+  change throttling and case-insensitive sign-in rate-limit keys in the Supabase
+  auth client.
