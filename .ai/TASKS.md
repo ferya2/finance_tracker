@@ -221,7 +221,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 108 — Auth security tests.**
 
 ### Week 17 — App / web security
-- [ ] **Day 109 — Security headers.** CSP, HSTS, X-Frame-Options, etc. in config.
+- [x] **Day 109 — Security headers.** CSP, HSTS, X-Frame-Options, etc. in config.
 - [ ] **Day 110 — XSS review.** Escape/sanitize any user-rendered content.
 - [ ] **Day 111 — Upload security.** Receipt uploads: validate type/size, safe storage.
 - [ ] **Day 112 — Dependency audit.** `npm audit` + fix vulnerabilities.
