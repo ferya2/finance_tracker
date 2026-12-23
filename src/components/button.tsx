@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { ArrowRight, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { sanitizeHref } from "@/lib/security/url";
 
 type ButtonVariant = "primary" | "secondary";
 
@@ -34,9 +35,12 @@ export function Button({
   className = "",
 }: ButtonProps) {
   const Icon = icon;
+  const safeHref = sanitizeHref(href);
+  if (!safeHref) return null;
+
   return (
     <motion.a
-      href={href}
+      href={safeHref}
       whileHover={{ y: -1, scale: 1.03 }}
       whileTap={{ scale: 0.97 }}
       transition={{ type: "spring", stiffness: 400, damping: 25 }}
