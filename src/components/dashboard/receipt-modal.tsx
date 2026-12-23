@@ -27,6 +27,7 @@ import {
   listReceipts,
   uploadReceipt,
 } from "@/lib/supabase/receipts";
+import { sanitizeHttpUrl } from "@/lib/security/url";
 import type { Receipt } from "@/types/receipt";
 import type { Transaction } from "@/types/transaction";
 
@@ -54,6 +55,8 @@ function ReceiptPreview({
   reduced: boolean;
   onRemove: () => void;
 }) {
+  const safeUrl = sanitizeHttpUrl(receipt.url);
+
   return (
     <motion.div
       layout
@@ -63,10 +66,10 @@ function ReceiptPreview({
       transition={{ duration: 0.25, ease: EASE }}
       className="relative overflow-hidden rounded-2xl border border-border bg-surface-muted"
     >
-      {receipt.url ? (
+      {safeUrl ? (
         <div className="relative aspect-[4/3] w-full bg-surface-subtle">
           <Image
-            src={receipt.url}
+            src={safeUrl}
             alt={`Receipt: ${receipt.fileName}`}
             fill
             unoptimized
@@ -91,11 +94,11 @@ function ReceiptPreview({
             {formatReceiptSize(receipt.size)}
           </p>
         </div>
-        {receipt.url && (
+        {safeUrl && (
           <a
-            href={receipt.url}
+            href={safeUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noreferrer noopener"
             className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
           >
             View

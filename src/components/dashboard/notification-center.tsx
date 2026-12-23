@@ -24,6 +24,7 @@ import {
   type NotificationTone,
 } from "@/lib/finance/notifications";
 import { currentPeriod, isoDate } from "@/lib/finance/period";
+import { sanitizeHref } from "@/lib/security/url";
 
 const toneIconClass: Record<NotificationTone, string> = {
   danger: "bg-danger-subtle text-danger",
@@ -52,6 +53,7 @@ function NotificationRow({
   onNavigate: () => void;
 }) {
   const reduced = usePrefersReducedMotion();
+  const href = sanitizeHref(notification.href) ?? "/dashboard";
 
   return (
     <motion.li
@@ -60,7 +62,7 @@ function NotificationRow({
       transition={{ duration: 0.3, delay: staggerDelay(index, 0.04, 0.03), ease: EASE }}
     >
       <Link
-        href={notification.href}
+        href={href}
         onClick={onNavigate}
         className="flex gap-3 px-4 py-3 transition-colors hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-none"
       >
