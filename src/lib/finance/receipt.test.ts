@@ -4,6 +4,7 @@ import {
   MAX_RECEIPT_BYTES,
   RECEIPT_ACCEPT,
   buildReceiptPath,
+  detectReceiptImageType,
   displayReceiptName,
   formatReceiptSize,
   isAcceptedReceiptType,
@@ -11,8 +12,14 @@ import {
   receiptFileName,
   receiptFolder,
   sanitizeReceiptFileName,
+  validateReceiptContent,
   validateReceiptFile,
 } from "./receipt";
+
+const PNG_HEADER = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+const JPEG_HEADER = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46]);
+const WEBP_HEADER = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+const HEIC_HEADER = new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]);
 
 describe("receipt file validation", () => {
   const jpeg = { name: "lunch-receipt.jpg", type: "image/jpeg", size: 84_000 };
@@ -97,6 +104,18 @@ describe("receipt file names", () => {
     ).toBe("lunch.png");
   });
 
+  it("replaces an untrusted extension with one matching the image type", () => {
+    expect(
+      receiptFileName(
+        { name: "invoice.html", type: "image/jpeg", size: 100 },
+        "image/jpeg",
+      ),
+    ).toBe("invoice.jpg");
+    expect(
+      receiptFileName({ name: "receipt.svg", type: "image/png", size: 100 }),
+    ).toBe("receipt.png");
+  });
+
   it("maps MIME types to extensions and ignores unknown ones", () => {
     expect(receiptExtensionForType("image/jpeg")).toBe("jpg");
     expect(receiptExtensionForType("image/webp")).toBe("webp");
@@ -106,6 +125,47 @@ describe("receipt file names", () => {
   it("recognises supported types case-insensitively", () => {
     expect(isAcceptedReceiptType("IMAGE/PNG")).toBe(true);
     expect(isAcceptedReceiptType("image/gif")).toBe(false);
+  });
+});
+
+describe("receipt image signatures", () => {
+  it("detects supported image formats from leading bytes", () => {
+    expect(detectReceiptImageType(JPEG_HEADER)).toBe("image/jpeg");
+    expect(detectReceiptImageType(PNG_HEADER)).toBe("image/png");
+    expect(detectReceiptImageType(WEBP_HEADER)).toBe("image/webp");
+    expect(detectReceiptImageType(HEIC_HEADER)).toBe("image/heif");
+  });
+
+  it("returns null for empty or non-image content", () => {
+    expect(detectReceiptImageType(new Uint8Array())).toBeNull();
+    expect(
+      detectReceiptImageType(new TextEncoder().encode("<script>alert(1)</script>")),
+    ).toBeNull();
+    expect(detectReceiptImageType(JPEG_HEADER.slice(0, 2))).toBeNull();
+  });
+
+  it("accepts content that matches the declared type", () => {
+    expect(validateReceiptContent("IMAGE/JPEG", JPEG_HEADER)).toEqual({
+      valid: true,
+      errors: [],
+    });
+    expect(validateReceiptContent("image/heic", HEIC_HEADER).valid).toBe(true);
+    expect(validateReceiptContent("image/heif", HEIC_HEADER).valid).toBe(true);
+  });
+
+  it("rejects content that is not a supported image", () => {
+    const result = validateReceiptContent(
+      "image/jpeg",
+      new TextEncoder().encode("<html>not an image</html>"),
+    );
+    expect(result.valid).toBe(false);
+    expect(result.errors[0]).toMatch(/valid image/);
+  });
+
+  it("rejects content that does not match the declared type", () => {
+    const result = validateReceiptContent("image/jpeg", PNG_HEADER);
+    expect(result.valid).toBe(false);
+    expect(result.errors[0]).toMatch(/do not match/);
   });
 });
 

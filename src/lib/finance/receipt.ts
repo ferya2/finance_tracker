@@ -24,6 +24,20 @@ const EXTENSION_BY_TYPE: Record<string, string> = {
   "image/heif": "heif",
 };
 
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const HEIF_BRANDS = new Set([
+  "heic",
+  "heix",
+  "hevc",
+  "hevx",
+  "heim",
+  "heis",
+  "hevm",
+  "hevs",
+  "mif1",
+  "msf1",
+]);
+
 /** The bits of a selected file the receipt rules care about. */
 export interface ReceiptFileInfo {
   name: string;
@@ -48,6 +62,72 @@ export function receiptExtensionForType(type: string): string | null {
   return EXTENSION_BY_TYPE[type.trim().toLowerCase()] ?? null;
 }
 
+function ascii(header: Uint8Array, start: number, end: number): string {
+  let text = "";
+  for (let i = start; i < end; i += 1) {
+    text += String.fromCharCode(header[i]);
+  }
+  return text;
+}
+
+/** Detect the actual image format from a file's leading bytes. */
+export function detectReceiptImageType(header: Uint8Array): string | null {
+  if (
+    header.length >= 3 &&
+    header[0] === 0xff &&
+    header[1] === 0xd8 &&
+    header[2] === 0xff
+  ) {
+    return "image/jpeg";
+  }
+  if (
+    header.length >= PNG_SIGNATURE.length &&
+    PNG_SIGNATURE.every((byte, index) => header[index] === byte)
+  ) {
+    return "image/png";
+  }
+  if (
+    header.length >= 12 &&
+    ascii(header, 0, 4) === "RIFF" &&
+    ascii(header, 8, 12) === "WEBP"
+  ) {
+    return "image/webp";
+  }
+  if (
+    header.length >= 12 &&
+    ascii(header, 4, 8) === "ftyp" &&
+    HEIF_BRANDS.has(ascii(header, 8, 12))
+  ) {
+    return "image/heif";
+  }
+  return null;
+}
+
+/** Verify that a file's leading bytes match its declared receipt image type. */
+export function validateReceiptContent(
+  type: string,
+  header: Uint8Array,
+): ReceiptValidation {
+  const detected = detectReceiptImageType(header);
+  if (!detected) {
+    return { valid: false, errors: ["Receipts must be a valid image file."] };
+  }
+
+  const declared = type.trim().toLowerCase();
+  const heifCompatible =
+    detected === "image/heif" &&
+    (declared === "image/heic" || declared === "image/heif");
+
+  if (declared !== detected && !heifCompatible) {
+    return {
+      valid: false,
+      errors: ["The file contents do not match the selected image type."],
+    };
+  }
+
+  return { valid: true, errors: [] };
+}
+
 /**
  * Reduce a selected file name to something safe to put in a storage path:
  * the last path segment, lowercase, with unsafe characters folded to dashes.
@@ -66,13 +146,15 @@ export function sanitizeReceiptFileName(name: string): string {
   return cleaned.length > 0 ? cleaned.slice(0, 100) : "receipt";
 }
 
-/** A safe storage file name, keeping the original extension (or adding one). */
-export function receiptFileName(file: ReceiptFileInfo): string {
-  const safe = sanitizeReceiptFileName(file.name);
-  if (/\.[a-z0-9]{2,5}$/.test(safe)) return safe;
-
-  const extension = receiptExtensionForType(file.type);
-  return extension ? `${safe}.${extension}` : safe;
+/** A safe storage file name with an extension that matches the image type. */
+export function receiptFileName(
+  file: ReceiptFileInfo,
+  contentType: string = file.type,
+): string {
+  const base = sanitizeReceiptFileName(file.name).replace(/\.[a-z0-9]{2,5}$/, "");
+  const extension =
+    receiptExtensionForType(contentType) ?? receiptExtensionForType(file.type);
+  return extension ? `${base}.${extension}` : base;
 }
 
 /** Check a selected file before uploading it as a receipt. */

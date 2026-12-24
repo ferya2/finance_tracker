@@ -225,7 +225,11 @@ describe("RLS cross-user access is denied (storage)", () => {
     const result = await uploadReceipt({
       userId: "someone-else",
       transactionId: "txn-1",
-      file: new File(["x"], "r.png", { type: "image/png" }),
+      file: new File(
+        [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+        "r.png",
+        { type: "image/png" },
+      ),
       timestamp: 1,
     });
     expect(result.data).toBeNull();

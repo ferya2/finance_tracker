@@ -36,8 +36,15 @@ function error(message: string): ReceiptStorageError {
   return { message };
 }
 
-function receiptFile(name = "Lunch Receipt.JPG", type = "image/jpeg"): File {
-  return new File([new Uint8Array([1, 2, 3])], name, { type });
+const JPEG_HEADER = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46]);
+const PNG_HEADER = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+function receiptFile(
+  name = "Lunch Receipt.JPG",
+  type = "image/jpeg",
+  header = JPEG_HEADER,
+): File {
+  return new File([header], name, { type });
 }
 
 describe("uploadReceipt", () => {
@@ -70,7 +77,7 @@ describe("uploadReceipt", () => {
     expect(result.data).toMatchObject({
       path: "user-1/txn-1/1700000000000-lunch-receipt.jpg",
       fileName: "lunch-receipt.jpg",
-      size: 3,
+      size: JPEG_HEADER.length,
       contentType: "image/jpeg",
       createdAt: "2023-11-14T22:13:20.000Z",
     });
@@ -83,7 +90,7 @@ describe("uploadReceipt", () => {
     await uploadReceipt({
       userId: "user-1",
       transactionId: "txn-1",
-      file: receiptFile("Lunch", "image/png"),
+      file: receiptFile("Lunch", "image/png", PNG_HEADER),
       timestamp: 5,
     });
 
@@ -91,6 +98,54 @@ describe("uploadReceipt", () => {
       "user-1/txn-1/5-lunch.png",
       expect.any(File),
       { contentType: "image/png", upsert: false },
+    );
+  });
+
+  it("rejects a spoofed image whose bytes are not an image", async () => {
+    const file = new File(["<script>alert(1)</script>"], "receipt.jpg", {
+      type: "image/jpeg",
+    });
+
+    const result = await uploadReceipt({
+      userId: "user-1",
+      transactionId: "txn-1",
+      file,
+      timestamp: 1,
+    });
+
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toMatch(/valid image/);
+    expect(mockStorageFrom).not.toHaveBeenCalled();
+  });
+
+  it("rejects a file whose bytes do not match its declared image type", async () => {
+    const result = await uploadReceipt({
+      userId: "user-1",
+      transactionId: "txn-1",
+      file: receiptFile("receipt.jpg", "image/jpeg", PNG_HEADER),
+      timestamp: 1,
+    });
+
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toMatch(/do not match/);
+    expect(mockStorageFrom).not.toHaveBeenCalled();
+  });
+
+  it("replaces an unsafe file extension with one matching the image bytes", async () => {
+    const upload = vi.fn().mockResolvedValue({ data: { path: "x" }, error: null });
+    mockStorageFrom.mockReturnValue({ upload });
+
+    await uploadReceipt({
+      userId: "user-1",
+      transactionId: "txn-1",
+      file: receiptFile("invoice.html", "image/jpeg"),
+      timestamp: 5,
+    });
+
+    expect(upload).toHaveBeenCalledWith(
+      "user-1/txn-1/5-invoice.jpg",
+      expect.any(File),
+      { contentType: "image/jpeg", upsert: false },
     );
   });
 
