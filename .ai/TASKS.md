@@ -223,7 +223,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 ### Week 17 — App / web security
 - [x] **Day 109 — Security headers.** CSP, HSTS, X-Frame-Options, etc. in config.
 - [x] **Day 110 — XSS review.** Escape/sanitize any user-rendered content.
-- [ ] **Day 111 — Upload security.** Receipt uploads: validate type/size, safe storage.
+- [x] **Day 111 — Upload security.** Receipt uploads: validate type/size, safe storage.
 - [ ] **Day 112 — Dependency audit.** `npm audit` + fix vulnerabilities.
 - [ ] **Day 113 — Safe errors.** Never leak stack traces or secrets to the client.
 - [ ] **Day 114 — Audit logging.** Record security-relevant events.

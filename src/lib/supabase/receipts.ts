@@ -1,8 +1,10 @@
 import {
   buildReceiptPath,
+  detectReceiptImageType,
   displayReceiptName,
   receiptFileName,
   receiptFolder,
+  validateReceiptContent,
   validateReceiptFile,
 } from "@/lib/finance/receipt";
 import {
@@ -101,14 +103,33 @@ export async function uploadReceipt(
     return { data: null, error: { message: validation.errors[0] ?? "Invalid receipt file." } };
   }
 
+  let header: Uint8Array;
+  try {
+    header = new Uint8Array(await input.file.slice(0, 32).arrayBuffer());
+  } catch {
+    return { data: null, error: { message: "Could not read the receipt file." } };
+  }
+
+  const contentValidation = validateReceiptContent(input.file.type, header);
+  if (!contentValidation.valid) {
+    return {
+      data: null,
+      error: { message: contentValidation.errors[0] ?? "Invalid receipt image." },
+    };
+  }
+
+  const detectedType = detectReceiptImageType(header);
   const path = buildReceiptPath(
     input.userId,
     input.transactionId,
-    receiptFileName({
-      name: input.file.name,
-      type: input.file.type,
-      size: input.file.size,
-    }),
+    receiptFileName(
+      {
+        name: input.file.name,
+        type: input.file.type,
+        size: input.file.size,
+      },
+      detectedType ?? undefined,
+    ),
     input.timestamp,
   );
 
