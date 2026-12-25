@@ -161,6 +161,7 @@ signed-in users.
 - Day 109: security headers in `next.config.ts` (CSP, HSTS, X-Frame-Options,
   nosniff, Referrer/Permissions/COOP/CORP policies) via tested `lib/security/headers.ts`.
 - Day 110: XSS hardening — added `lib/security/url.ts` to allow only safe HTTP(S)/relative hrefs and sanitized user-sourced receipt/notification links before rendering.
+- Day 112: dependency audit — ran `npm audit fix` and upgraded `next`/`eslint-config-next` to 16.5.3 (pinned) to clear reported vulnerabilities (`npm audit` now reports 0).
 - Day 21: pure per-category aggregation in `lib/finance/by-category.ts` —
   `sumByCategory` groups transactions by category (optionally filtered by
   income/expense) and sums amounts as cents, sorted largest-first, fully
