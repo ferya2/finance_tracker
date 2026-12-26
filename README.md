@@ -412,3 +412,4 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
   users are generic or explicitly safe (no stack traces, SQL, schema, or secrets
   leaked), wired into data hooks and auth/dashboard error surfaces, with unit
   tests.
+- Added security audit logging for auth and blocked CSRF/rate-limit events, with redaction tests.
