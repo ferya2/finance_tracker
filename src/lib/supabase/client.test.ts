@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AUTH_RATE_LIMIT, SIGN_IN_RATE_LIMIT } from "@/lib/finance/rate-limit";
 import { resetRateLimits } from "@/lib/security/rate-limit";
+import { setAuditSink } from "@/lib/security/audit-log";
 import {
   createSupabaseClient,
   getSession,
@@ -33,8 +34,12 @@ vi.mock("@supabase/ssr", () => ({
   createBrowserClient: mockCreateClient,
 }));
 
+const auditSink = vi.fn();
+
 beforeEach(() => {
   resetRateLimits();
+  setAuditSink(auditSink);
+  auditSink.mockReset();
   mockCreateClient.mockReset();
   mockAuth.signUp.mockReset();
   mockAuth.signInWithPassword.mockReset();
@@ -273,6 +278,66 @@ describe("auth helpers", () => {
 
     expect(mockAuth.resetPasswordForEmail).toHaveBeenCalledWith("a@b.com");
     expect(result).toEqual({ error: null });
+  });
+
+  it("records security audit events for auth flows without secrets", async () => {
+    mockAuth.signUp.mockResolvedValue({
+      data: { user: { id: "u-1" }, session: null },
+      error: null,
+    });
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: { user: { id: "u-1" }, session: null },
+      error: null,
+    });
+    mockAuth.resetPasswordForEmail.mockResolvedValue({ error: null });
+    mockAuth.signOut.mockResolvedValue({ error: null });
+    mockAuth.updateUser.mockResolvedValue({ data: { user: { id: "u-1" } }, error: null });
+
+    await signUp({ email: "Alice@Example.com", password: "StrongPass1!" });
+    await signInWithPassword({ email: "Alice@Example.com", password: "StrongPass1!" });
+    await resetPassword("Alice@Example.com");
+    await changePassword({
+      email: "Alice@Example.com",
+      currentPassword: "OldPass123!xx",
+      newPassword: "StrongPass1!2",
+      confirmPassword: "StrongPass1!2",
+    });
+    await signOut();
+
+    const types = auditSink.mock.calls.map((call) => (call[0] as { type: string }).type);
+    expect(types).toEqual([
+      "auth.sign_up",
+      "auth.sign_in",
+      "auth.password_reset_request",
+      "auth.password_change",
+      "auth.sign_out",
+    ]);
+
+    const serialized = JSON.stringify(auditSink.mock.calls);
+    expect(serialized).toContain("al***@example.com");
+    expect(serialized).not.toContain("StrongPass1!");
+    expect(serialized).not.toContain("OldPass123!xx");
+  });
+
+  it("records a denied audit event when sign-in is rate limited", async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: null,
+    });
+
+    for (let i = 0; i < SIGN_IN_RATE_LIMIT.limit; i += 1) {
+      await signInWithPassword({ email: "a@b.com", password: "secret" });
+    }
+    await signInWithPassword({ email: "a@b.com", password: "secret" });
+
+    const denied = auditSink.mock.calls
+      .map((call) => call[0] as { type: string; outcome: string; target?: string })
+      .find((event) => event.type === "security.rate_limited");
+    expect(denied).toMatchObject({
+      type: "security.rate_limited",
+      outcome: "denied",
+      target: "auth.sign_in",
+    });
   });
 
   it("throttles repeated sign-up attempts for the same email", async () => {

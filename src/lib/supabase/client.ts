@@ -22,6 +22,7 @@ import {
   rateLimitMessage,
   recordFailedSignIn,
 } from "@/lib/security/rate-limit";
+import { recordSecurityEvent } from "@/lib/security/audit-log";
 
 export type { SupabaseClient };
 export type { SignOutScope };
@@ -67,8 +68,15 @@ function authError(name: string, message: string, status: number): AuthError {
 }
 
 export async function signUp({ email, password }: Credentials) {
-  const limit = checkAuthRateLimit(`signup:${email.trim().toLowerCase()}`);
+  const normalizedEmail = email.trim().toLowerCase();
+  const limit = checkAuthRateLimit(`signup:${normalizedEmail}`);
   if (!limit.allowed) {
+    recordSecurityEvent({
+      type: "security.rate_limited",
+      outcome: "denied",
+      target: "auth.sign_up",
+      details: { email: normalizedEmail, retryAfterMs: limit.retryAfterMs },
+    });
     return {
       data: { user: null, session: null },
       error: authError("AuthRateLimitError", rateLimitMessage(limit), 429),
@@ -84,13 +92,26 @@ export async function signUp({ email, password }: Credentials) {
     };
   }
 
-  return getSupabaseClient().auth.signUp({ email, password });
+  const result = await getSupabaseClient().auth.signUp({ email, password });
+  recordSecurityEvent({
+    type: "auth.sign_up",
+    outcome: result.error ? "failure" : "success",
+    actorId: result.data.user?.id ?? null,
+    details: { email: normalizedEmail },
+  });
+  return result;
 }
 
 export async function signInWithPassword({ email, password }: Credentials) {
   const key = email.trim().toLowerCase();
   const limit = checkSignInRateLimit(key);
   if (!limit.allowed) {
+    recordSecurityEvent({
+      type: "security.rate_limited",
+      outcome: "denied",
+      target: "auth.sign_in",
+      details: { email: key, retryAfterMs: limit.retryAfterMs },
+    });
     return {
       data: { user: null, session: null },
       error: authError("AuthRateLimitError", rateLimitMessage(limit), 429),
@@ -104,22 +125,46 @@ export async function signInWithPassword({ email, password }: Credentials) {
 
   if (result.error) {
     recordFailedSignIn(key);
+    recordSecurityEvent({
+      type: "auth.sign_in",
+      outcome: "failure",
+      details: { email: key },
+    });
   } else {
     clearFailedSignIns(key);
+    recordSecurityEvent({
+      type: "auth.sign_in",
+      outcome: "success",
+      actorId: result.data.user?.id ?? null,
+      details: { email: key },
+    });
   }
 
   return result;
 }
 
 export async function resetPassword(email: string) {
-  const limit = checkAuthRateLimit(`reset:${email.trim().toLowerCase()}`);
+  const normalizedEmail = email.trim().toLowerCase();
+  const limit = checkAuthRateLimit(`reset:${normalizedEmail}`);
   if (!limit.allowed) {
+    recordSecurityEvent({
+      type: "security.rate_limited",
+      outcome: "denied",
+      target: "auth.password_reset_request",
+      details: { email: normalizedEmail, retryAfterMs: limit.retryAfterMs },
+    });
     return {
       data: {},
       error: authError("AuthRateLimitError", rateLimitMessage(limit), 429),
     };
   }
-  return getSupabaseClient().auth.resetPasswordForEmail(email);
+  const result = await getSupabaseClient().auth.resetPasswordForEmail(email);
+  recordSecurityEvent({
+    type: "auth.password_reset_request",
+    outcome: result.error ? "failure" : "success",
+    details: { email: normalizedEmail },
+  });
+  return result;
 }
 
 export async function changePassword({
@@ -133,8 +178,15 @@ export async function changePassword({
   newPassword: string;
   confirmPassword: string;
 }) {
-  const limit = checkAuthRateLimit(`password:${email.trim().toLowerCase()}`);
+  const normalizedEmail = email.trim().toLowerCase();
+  const limit = checkAuthRateLimit(`password:${normalizedEmail}`);
   if (!limit.allowed) {
+    recordSecurityEvent({
+      type: "security.rate_limited",
+      outcome: "denied",
+      target: "auth.password_change",
+      details: { email: normalizedEmail, retryAfterMs: limit.retryAfterMs },
+    });
     return {
       data: { user: null },
       error: authError("AuthRateLimitError", rateLimitMessage(limit), 429),
@@ -161,6 +213,11 @@ export async function changePassword({
     password: currentPassword,
   });
   if (reauth.error) {
+    recordSecurityEvent({
+      type: "auth.password_change",
+      outcome: "denied",
+      details: { email: normalizedEmail, reason: "reauth_failed" },
+    });
     return {
       data: { user: null },
       error: authError(
@@ -172,13 +229,26 @@ export async function changePassword({
   }
 
   const result = await client.auth.updateUser({ password: newPassword });
+  recordSecurityEvent({
+    type: "auth.password_change",
+    outcome: result.error ? "failure" : "success",
+    actorId: result.data.user?.id ?? reauth.data.user?.id ?? null,
+    details: { email: normalizedEmail },
+  });
   return { data: { user: result.data.user }, error: result.error };
 }
 
 export async function signOut(scope?: SignOutScope) {
-  return getSupabaseClient().auth.signOut({
-    scope: normalizeSignOutScope(scope),
+  const normalizedScope = normalizeSignOutScope(scope);
+  const result = await getSupabaseClient().auth.signOut({
+    scope: normalizedScope,
   });
+  recordSecurityEvent({
+    type: "auth.sign_out",
+    outcome: result.error ? "failure" : "success",
+    details: { scope: normalizedScope },
+  });
+  return result;
 }
 
 export async function signOutEverywhere() {

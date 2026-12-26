@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getRouteAction } from "@/lib/auth/routes";
 import { sessionCookieOptions } from "@/lib/auth/session-security";
+import { recordSecurityEvent } from "@/lib/security/audit-log";
 import { buildAllowedOrigins, checkCsrf } from "@/lib/security/csrf";
 
 export async function proxy(request: NextRequest) {
@@ -16,6 +17,16 @@ export async function proxy(request: NextRequest) {
   });
 
   if (!csrf.allowed) {
+    recordSecurityEvent({
+      type: "security.csrf_blocked",
+      outcome: "denied",
+      details: {
+        reason: csrf.reason,
+        method: request.method.toUpperCase(),
+        path: request.nextUrl.pathname,
+        origin: request.headers.get("origin"),
+      },
+    });
     return new NextResponse("Forbidden", { status: 403 });
   }
 
