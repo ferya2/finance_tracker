@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { loadUserData, type UserData } from "@/lib/supabase/dashboard";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 
 export const USER_DATA_CHANGED_EVENT = "finance:user-data-changed";
 
@@ -36,7 +37,7 @@ export function useUserData(): UseUserDataResult {
     void loadUserData().then((result) => {
       if (!active) return;
       if (result.error) {
-        setError(result.error);
+        setError({ ...result.error, message: safeDbErrorMessage(result.error) } as PostgrestError);
         setData(null);
         setStatus("error");
       } else {

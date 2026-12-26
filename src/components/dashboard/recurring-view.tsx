@@ -1,5 +1,6 @@
 "use client";
 
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -297,8 +298,7 @@ export function RecurringView() {
               <ErrorState
                 title="Could not load your recurring plans"
                 message={
-                  error?.message ??
-                  "Something went wrong while loading your recurring plans."
+                  safeDbErrorMessage(error, "Something went wrong while loading your recurring plans.")
                 }
                 onRetry={reload}
               />

@@ -30,6 +30,7 @@ import {
 import { sanitizeHttpUrl } from "@/lib/security/url";
 import type { Receipt } from "@/types/receipt";
 import type { Transaction } from "@/types/transaction";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 
 interface ReceiptView extends Receipt {
   url?: string;
@@ -151,7 +152,7 @@ export function ReceiptModal({
 
       if (result.error || !result.data) {
         setStatus("error");
-        setError(result.error?.message ?? "Could not load receipts.");
+        setError(safeDbErrorMessage(result.error, "Could not load receipts."));
         return;
       }
 

@@ -27,6 +27,7 @@ import {
 import { createCategory, updateCategory } from "@/lib/supabase/categories";
 import type { Category } from "@/types/category";
 import type { TransactionType } from "@/types/transaction";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 
 type Status =
   | { type: "idle" }
@@ -151,7 +152,7 @@ export function CategoryFormModal({
     if (error || !data) {
       setStatus({
         type: "error",
-        message: error?.message ?? "Could not save the category. Try again.",
+        message: safeDbErrorMessage(error, "Could not save the category. Try again."),
       });
       return;
     }

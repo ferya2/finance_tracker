@@ -407,3 +407,8 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
 - Day 111 upload security: receipt uploads now verify real image magic bytes
   against the declared MIME type and enforce a canonical safe extension in the
   stored path, with pure and mocked Storage tests.
+
+- Day 113 safe errors: added a safe-error sanitizer so DB/auth failures shown to
+  users are generic or explicitly safe (no stack traces, SQL, schema, or secrets
+  leaked), wired into data hooks and auth/dashboard error surfaces, with unit
+  tests.

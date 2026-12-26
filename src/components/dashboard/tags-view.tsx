@@ -27,6 +27,7 @@ import { useTags } from "@/components/use-tags";
 import { countAssignedTransactions } from "@/lib/finance/tags";
 import { saveTagAssignments } from "@/lib/storage/tags";
 import { deleteTag } from "@/lib/supabase/tags";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import type { Tag as TagModel } from "@/types/tag";
 
 const SKELETON_CARDS = 6;
@@ -214,7 +215,7 @@ export function TagsView() {
     setDeleteBusy(false);
 
     if (deleteErr) {
-      setDeleteError(deleteErr.message);
+      setDeleteError(safeDbErrorMessage(deleteErr, "Could not delete. Try again."));
       return;
     }
 
@@ -265,8 +266,7 @@ export function TagsView() {
             >
               <TagsError
                 message={
-                  error?.message ??
-                  "Something went wrong while loading your tags."
+                  safeDbErrorMessage(error, "Something went wrong while loading your tags.")
                 }
                 onRetry={reload}
               />

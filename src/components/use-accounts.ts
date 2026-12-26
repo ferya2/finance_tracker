@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import { listAccounts } from "@/lib/supabase/accounts";
 import type { Account } from "@/types/account";
 
@@ -31,7 +32,7 @@ export function useAccounts(): UseAccountsResult {
     void listAccounts().then((result) => {
       if (!active) return;
       if (result.error) {
-        setError(result.error);
+        setError({ ...result.error, message: safeDbErrorMessage(result.error) } as PostgrestError);
         setAccounts(null);
         setStatus("error");
       } else {

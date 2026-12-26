@@ -1,5 +1,6 @@
 "use client";
 
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
@@ -308,8 +309,7 @@ export function MonthlyReportView() {
             >
               <ReportError
                 message={
-                  error?.message ??
-                  "Something went wrong while loading your report."
+                  safeDbErrorMessage(error, "Something went wrong while loading your report.")
                 }
                 onRetry={reload}
               />
