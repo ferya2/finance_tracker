@@ -59,6 +59,7 @@ import { listCategories } from "@/lib/supabase/categories";
 import { createTransaction } from "@/lib/supabase/transactions";
 import type { Category } from "@/types/category";
 import type { TransactionType } from "@/types/transaction";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 
 interface Command extends PaletteCommand {
   icon: LucideIcon;
@@ -300,7 +301,7 @@ export function CommandPalette() {
     if (error || !data) {
       setStatus({
         type: "error",
-        message: error?.message ?? "Could not save the transaction. Try again.",
+        message: safeDbErrorMessage(error, "Could not save the transaction. Try again."),
       });
       return;
     }

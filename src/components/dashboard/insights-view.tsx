@@ -1,5 +1,6 @@
 "use client";
 
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
@@ -367,8 +368,7 @@ export function InsightsView() {
             >
               <InsightsError
                 message={
-                  error?.message ??
-                  "Something went wrong while loading your insights."
+                  safeDbErrorMessage(error, "Something went wrong while loading your insights.")
                 }
                 onRetry={reload}
               />

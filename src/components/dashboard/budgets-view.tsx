@@ -1,5 +1,6 @@
 "use client";
 
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Pencil, PiggyBank, Plus, RefreshCw } from "lucide-react";
@@ -276,8 +277,7 @@ export function BudgetsView() {
             >
               <BudgetsError
                 message={
-                  error?.message ??
-                  "Something went wrong while loading your budgets."
+                  safeDbErrorMessage(error, "Something went wrong while loading your budgets.")
                 }
                 onRetry={reload}
               />

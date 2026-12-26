@@ -225,7 +225,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 110 — XSS review.** Escape/sanitize any user-rendered content.
 - [x] **Day 111 — Upload security.** Receipt uploads: validate type/size, safe storage.
 - [x] **Day 112 — Dependency audit.** `npm audit` + fix vulnerabilities.
-- [ ] **Day 113 — Safe errors.** Never leak stack traces or secrets to the client.
+- [x] **Day 113 — Safe errors.** Never leak stack traces or secrets to the client.
 - [ ] **Day 114 — Audit logging.** Record security-relevant events.
 - [ ] **Day 115 — API surface + CORS review.**
 

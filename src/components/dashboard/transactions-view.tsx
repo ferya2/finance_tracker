@@ -1,5 +1,6 @@
 "use client";
 
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -387,7 +388,7 @@ export function TransactionsView() {
     setDeleteBusy(false);
 
     if (error) {
-      setDeleteError(error.message);
+      setDeleteError(safeDbErrorMessage(error, "Could not delete the transaction."));
       return;
     }
 
@@ -417,7 +418,7 @@ export function TransactionsView() {
 
     if (error || !restored) {
       setNotice({
-        message: error?.message ?? "Could not put that transaction back.",
+        message: safeDbErrorMessage(error, "Could not put that transaction back."),
         tone: "danger",
       });
       return;
@@ -581,7 +582,7 @@ export function TransactionsView() {
               transition={{ duration: 0.35, ease: EASE }}
             >
               <TransactionsError
-                message={error?.message ?? "Something went wrong while loading your transactions."}
+                message={safeDbErrorMessage(error, "Something went wrong while loading your transactions.")}
                 onRetry={reload}
               />
             </motion.div>

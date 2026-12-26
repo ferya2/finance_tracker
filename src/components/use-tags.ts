@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import { listTags } from "@/lib/supabase/tags";
 import type { Tag } from "@/types/tag";
 
@@ -31,7 +32,7 @@ export function useTags(): UseTagsResult {
     void listTags().then((result) => {
       if (!active) return;
       if (result.error) {
-        setError(result.error);
+        setError({ ...result.error, message: safeDbErrorMessage(result.error) } as PostgrestError);
         setTags([]);
         setStatus("error");
       } else {

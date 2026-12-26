@@ -33,6 +33,7 @@ import { useCurrency } from "@/components/currency-provider";
 import { currentPeriod, formatMonthLabel } from "@/lib/finance/period";
 import { deleteCategory } from "@/lib/supabase/categories";
 import { reassignTransactions } from "@/lib/supabase/transactions";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import type { Category } from "@/types/category";
 
 /** How many shimmering placeholder cards stand in for the grid while loading. */
@@ -267,14 +268,14 @@ export function CategoriesView() {
         plan.target.id,
       );
       if (reassignError) {
-        failure = reassignError.message;
+        failure = safeDbErrorMessage(reassignError);
       }
     }
 
     if (failure === null) {
       const { error: deleteErr } = await deleteCategory(plan.category.id);
       if (deleteErr) {
-        failure = deleteErr.message;
+        failure = safeDbErrorMessage(deleteErr);
       }
     }
 
@@ -322,8 +323,7 @@ export function CategoriesView() {
             >
               <CategoriesError
                 message={
-                  error?.message ??
-                  "Something went wrong while loading your categories."
+                  safeDbErrorMessage(error, "Something went wrong while loading your categories.")
                 }
                 onRetry={reload}
               />

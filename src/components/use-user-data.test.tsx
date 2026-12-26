@@ -66,7 +66,7 @@ describe("useUserData", () => {
 
     await waitFor(() => expect(result.current.status).toBe("error"));
     expect(result.current.data).toBeNull();
-    expect(result.current.error).toBe(dbError);
+    expect(result.current.error?.message).toBe("Failed to load data");
   });
 
   it("refetches when a quick add announces changed data", async () => {

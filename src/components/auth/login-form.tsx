@@ -18,6 +18,7 @@ import { PasswordResetForm } from "@/components/auth/password-reset-form";
 import { usePrefersReducedMotion } from "@/components/use-prefers-reduced-motion";
 import { hasErrors, validateLogin } from "@/lib/auth/validate";
 import { signInWithPassword } from "@/lib/supabase/client";
+import { safeAuthErrorMessage } from "@/lib/security/safe-error";
 
 type Status =
   | { type: "idle" }
@@ -66,7 +67,7 @@ export function LoginForm() {
     const { error } = await signInWithPassword({ email: email.trim(), password });
 
     if (error) {
-      setStatus({ type: "error", message: error.message });
+      setStatus({ type: "error", message: safeAuthErrorMessage(error, "Unable to complete this request. Please try again.") });
       return;
     }
 

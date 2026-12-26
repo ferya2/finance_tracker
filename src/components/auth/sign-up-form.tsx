@@ -22,6 +22,7 @@ import {
 } from "@/lib/auth/password-policy";
 import { hasErrors, validateSignUp } from "@/lib/auth/validate";
 import { signUp } from "@/lib/supabase/client";
+import { safeAuthErrorMessage } from "@/lib/security/safe-error";
 
 type Status =
   | { type: "idle" }
@@ -70,7 +71,7 @@ export function SignUpForm() {
     const { data, error } = await signUp({ email: email.trim(), password });
 
     if (error) {
-      setStatus({ type: "error", message: error.message });
+      setStatus({ type: "error", message: safeAuthErrorMessage(error, "Unable to complete this request. Please try again.") });
       return;
     }
 

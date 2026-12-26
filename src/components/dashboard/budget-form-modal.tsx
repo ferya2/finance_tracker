@@ -20,6 +20,7 @@ import {
 import { createBudget, updateBudget } from "@/lib/supabase/budgets";
 import type { Budget } from "@/types/budget";
 import type { Category } from "@/types/category";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import {
   formatMonthLabel,
   monthKey,
@@ -152,7 +153,7 @@ export function BudgetFormModal({
     if (error || !data) {
       setStatus({
         type: "error",
-        message: error?.message ?? "Could not save the budget. Try again.",
+        message: safeDbErrorMessage(error, "Could not save the budget. Try again."),
       });
       return;
     }

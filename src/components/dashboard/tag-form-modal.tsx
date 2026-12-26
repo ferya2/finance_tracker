@@ -18,6 +18,7 @@ import {
 } from "@/lib/finance/tag-form";
 import { createTag, updateTag } from "@/lib/supabase/tags";
 import type { Tag } from "@/types/tag";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 
 type Status =
   | { type: "idle" }
@@ -119,7 +120,7 @@ export function TagFormModal({ tag, onClose, onSaved }: TagFormModalProps) {
     if (error || !data) {
       setStatus({
         type: "error",
-        message: error?.message ?? "Could not save the tag. Try again.",
+        message: safeDbErrorMessage(error, "Could not save the tag. Try again."),
       });
       return;
     }

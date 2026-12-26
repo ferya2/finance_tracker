@@ -19,6 +19,7 @@ import {
 } from "@/lib/finance/account-form";
 import { createAccount, updateAccount } from "@/lib/supabase/accounts";
 import type { Account, AccountKind } from "@/types/account";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 
 type Status =
   | { type: "idle" }
@@ -124,7 +125,7 @@ export function AccountFormModal({
     if (error || !data) {
       setStatus({
         type: "error",
-        message: error?.message ?? "Could not save the account. Try again.",
+        message: safeDbErrorMessage(error, "Could not save the account. Try again."),
       });
       return;
     }

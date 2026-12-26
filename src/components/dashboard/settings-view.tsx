@@ -37,6 +37,7 @@ import { ACCENT_PALETTES } from "@/lib/finance/accent-color";
 import { SUPPORTED_CURRENCIES } from "@/lib/finance/currency";
 import { sanitizeCurrencyCode } from "@/lib/finance/currency-settings";
 import { changePassword, updateUserSettings } from "@/lib/supabase/client";
+import { safeAuthErrorMessage, safeDbErrorMessage } from "@/lib/security/safe-error";
 
 function Field({
   label,
@@ -186,10 +187,10 @@ export function SettingsView() {
     } catch (error) {
       setFeedback({
         tone: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Could not save settings. Please try again.",
+        message: safeDbErrorMessage(
+          error as { message?: string; code?: string; hint?: string } | null,
+          "Could not save settings. Please try again.",
+        ),
       });
     } finally {
       setSaving(false);
@@ -243,10 +244,10 @@ export function SettingsView() {
     } catch (error) {
       setPasswordFeedback({
         tone: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Could not update password. Please try again.",
+        message: safeAuthErrorMessage(
+          error as { message?: string } | null | undefined,
+          "Could not update password. Please try again.",
+        ),
       });
     } finally {
       setChangingPassword(false);

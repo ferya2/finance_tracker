@@ -12,6 +12,7 @@ import {
 import { type FormEvent, useState } from "react";
 import { hasErrors, validateResetPassword } from "@/lib/auth/validate";
 import { resetPassword } from "@/lib/supabase/client";
+import { safeAuthErrorMessage } from "@/lib/security/safe-error";
 import { usePrefersReducedMotion } from "@/components/use-prefers-reduced-motion";
 
 type Status =
@@ -61,7 +62,7 @@ export function PasswordResetForm({ onBack }: PasswordResetFormProps) {
     const { error } = await resetPassword(email.trim());
 
     if (error) {
-      setStatus({ type: "error", message: error.message });
+      setStatus({ type: "error", message: safeAuthErrorMessage(error, "Unable to complete this request. Please try again.") });
       return;
     }
 

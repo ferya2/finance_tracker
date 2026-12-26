@@ -33,6 +33,7 @@ import {
 import { createTransaction, updateTransaction } from "@/lib/supabase/transactions";
 import type { Category } from "@/types/category";
 import type { Transaction, TransactionType } from "@/types/transaction";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 
 type Status =
   | { type: "idle" }
@@ -179,7 +180,7 @@ export function TransactionFormModal({
     if (error || !data) {
       setStatus({
         type: "error",
-        message: error?.message ?? "Could not save the transaction. Try again.",
+        message: safeDbErrorMessage(error, "Could not save the transaction. Try again."),
       });
       return;
     }

@@ -41,6 +41,7 @@ import {
   buildTransferRows,
 } from "@/lib/finance/transfer";
 import { deleteAccount } from "@/lib/supabase/accounts";
+import { safeDbErrorMessage } from "@/lib/security/safe-error";
 import { saveTransfers } from "@/lib/storage/transfers";
 import type { Account, AccountKind } from "@/types/account";
 import type { NewTransfer } from "@/types/transfer";
@@ -301,7 +302,7 @@ export function AccountsView() {
     setDeleteBusy(false);
 
     if (deleteErr) {
-      setDeleteError(deleteErr.message);
+      setDeleteError(safeDbErrorMessage(deleteErr, "Could not delete. Try again."));
       return;
     }
 
@@ -361,8 +362,7 @@ export function AccountsView() {
             >
               <AccountsError
                 message={
-                  error?.message ??
-                  "Something went wrong while loading your accounts."
+                  safeDbErrorMessage(error, "Something went wrong while loading your accounts.")
                 }
                 onRetry={reload}
               />
