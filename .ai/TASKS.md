@@ -227,7 +227,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 112 — Dependency audit.** `npm audit` + fix vulnerabilities.
 - [x] **Day 113 — Safe errors.** Never leak stack traces or secrets to the client.
 - [x] **Day 114 — Audit logging.** Record security-relevant events.
-- [ ] **Day 115 — API surface + CORS review.**
+- [x] **Day 115 — API surface + CORS review.** Locked down the public API surface (only the same-origin `/sw` route handler, no data APIs) and added an explicit CORS policy helper plus source tests that fail on unreviewed route handlers or wildcard CORS.
 
 ### Week 18 — Review & finalize
 - [ ] **Day 116 — Cross-user pen tests.** Automated attempts to read others' data.

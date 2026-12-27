@@ -148,6 +148,28 @@ address, or a weak password is accepted at sign-up.
 | `transactions` | table | `user_id = auth.uid()` | select, insert, update, delete |
 | `receipts` | storage bucket | first path segment = user id | select, insert, delete (no update/upsert) |
 
+## API surface and CORS (Day 115)
+
+**Threat:** an accidental public API endpoint or permissive CORS policy exposes
+user data to another origin.
+
+**Controls:**
+- The app exposes no public data API route handlers. The only Next.js route
+  handler is `/sw` (service worker script, same-origin asset).
+- Data access goes directly from the browser to Supabase via `supabase-js` with
+  the anon key; Supabase enforces RLS and its own CORS/project URL settings.
+- Cross-origin requests must never receive wildcard CORS headers. The CORS
+  helper (`src/lib/security/cors.ts`) emits explicit-origin headers only for an
+  allowlisted origin and returns no CORS headers otherwise.
+- Browser credentialed CORS is never paired with `*`; credentials require an
+  explicit allowed origin.
+- A source audit test fails if a new `app/**/route.ts` handler is added without
+  being reviewed in the allowlist.
+
+**Evidence in code:** `src/lib/security/cors*.test.ts`,
+`src/lib/security/cors-source.test.ts`, `src/app/sw/route.ts`.
+
+
 ## Assumptions and limits
 
 - RLS policies are configured in Supabase by a human; this repo asserts the

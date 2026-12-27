@@ -413,3 +413,4 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
   leaked), wired into data hooks and auth/dashboard error surfaces, with unit
   tests.
 - Added security audit logging for auth and blocked CSRF/rate-limit events, with redaction tests.
+- Day 115: reviewed API surface/CORS (only `/sw` route) and added explicit CORS policy + source audit tests.
