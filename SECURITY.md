@@ -170,10 +170,40 @@ user data to another origin.
 `src/lib/security/cors-source.test.ts`, `src/app/sw/route.ts`.
 
 
+## Cross-user pen tests (Day 116)
+
+Automated adversarial attempts to read or tamper with another user's data run
+against the real data-layer wrappers and raw query-builder calls backed by an
+in-memory, RLS-enforcing Postgres/Storage simulator (`user_id = auth.uid()`
+`USING` and `WITH CHECK`, owner-folder Storage policies, and PostgREST
+`.single()` semantics). They never contact a live Supabase project.
+
+**Scenarios covered:**
+- Bulk reads via `list*` wrappers and `loadUserData`, plus raw `select("*")`, as
+  another user and as an anonymous (`auth.uid() = null`) caller — zero victim
+  rows, notes, or identifiers leak while own rows are still returned.
+- Targeted IDOR attempts by victim row id (`update*`, `delete*`,
+  `reassignTransactions`, primary-key collision `insert`) — no victim row is
+  returned, modified, reassigned, or deleted.
+- Mass-assignment / ownership spoofing through create and update wrappers
+  (`user_id`, `userId`, `id`, timestamps) — server-managed columns are stripped
+  or rejected, and writes only ever contain allowlisted columns.
+- Receipt Storage attacks: listing victim folders (including `..` traversal
+  segments), signing victim URLs alone or in a mixed batch, deleting victim
+  objects, and uploading into victim folders.
+- Responses (including error strings and map keys) and backend state snapshots
+  are checked with the pure detector in `src/lib/security/cross-user.ts`.
+
+**Evidence in code:** `src/lib/supabase/cross-user-pentest.test.ts`,
+`src/lib/security/cross-user*.ts`.
+
 ## Assumptions and limits
 
 - RLS policies are configured in Supabase by a human; this repo asserts the
   expected contract with tests/manifests but cannot apply DDL.
+- Offline cross-user pen tests simulate the documented RLS contract with a
+  mocked client. Live pen testing against a deployed Supabase project must be
+  run by a human using two test accounts (never a service-role key).
 - The anon key is intentionally public; security relies on RLS, not key secrecy.
 - Rate limiting is per-process/in-memory (best-effort on serverless) and is not a
   substitute for Supabase Auth protections or edge/WAF limits.
