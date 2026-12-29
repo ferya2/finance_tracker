@@ -230,7 +230,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 115 — API surface + CORS review.** Locked down the public API surface (only the same-origin `/sw` route handler, no data APIs) and added an explicit CORS policy helper plus source tests that fail on unreviewed route handlers or wildcard CORS.
 
 ### Week 18 — Review & finalize
-- [ ] **Day 116 — Cross-user pen tests.** Automated attempts to read others' data.
+- [x] **Day 116 — Cross-user pen tests.** Automated attempts to read others' data.
 - [ ] **Day 117 — Auth abuse tests.**
 - [ ] **Day 118 — Fix findings (round 1).**
 - [ ] **Day 119 — Fix findings (round 2).**

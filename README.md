@@ -414,3 +414,8 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
   tests.
 - Added security audit logging for auth and blocked CSRF/rate-limit events, with redaction tests.
 - Day 115: reviewed API surface/CORS (only `/sw` route) and added explicit CORS policy + source audit tests.
+- Day 116 cross-user pen tests: added automated cross-user pen tests running all
+  data-layer CRUD, raw PostgREST and Storage calls through an in-memory RLS-
+  enforcing backend (bulk reads, IDOR by id, mass assignment, ownership spoofing,
+  receipt path/signed-URL/delete/upload attacks, anonymous access), backed by a
+  pure leak/tamper detector (`lib/security/cross-user.ts`).
