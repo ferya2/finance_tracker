@@ -231,7 +231,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 
 ### Week 18 — Review & finalize
 - [x] **Day 116 — Cross-user pen tests.** Automated attempts to read others' data.
-- [ ] **Day 117 — Auth abuse tests.**
+- [x] **Day 117 — Auth abuse tests.** Automated abuse cases for sign-in lockout, sign-up/reset flooding, password-change re-auth, and rate-limit audit redaction.
 - [ ] **Day 118 — Fix findings (round 1).**
 - [ ] **Day 119 — Fix findings (round 2).**
 - [ ] **Day 120 — Security regression suite.**

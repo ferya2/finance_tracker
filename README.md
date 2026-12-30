@@ -419,3 +419,6 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
   enforcing backend (bulk reads, IDOR by id, mass assignment, ownership spoofing,
   receipt path/signed-URL/delete/upload attacks, anonymous access), backed by a
   pure leak/tamper detector (`lib/security/cross-user.ts`).
+- Day 117 auth abuse tests: added automated auth-abuse coverage for sign-in
+  lockout/backoff, sign-up/reset flooding, password-change re-auth/validation,
+  and rate-limit audit redaction using the mocked Supabase client.
