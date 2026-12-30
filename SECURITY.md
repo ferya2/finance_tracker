@@ -197,6 +197,27 @@ in-memory, RLS-enforcing Postgres/Storage simulator (`user_id = auth.uid()`
 **Evidence in code:** `src/lib/supabase/cross-user-pentest.test.ts`,
 `src/lib/security/cross-user*.ts`.
 
+## Auth abuse tests (Day 117)
+
+Automated auth abuse cases exercise the real Supabase auth wrapper with a
+mocked client (no network). They confirm abusive flows fail closed and do not
+leak secrets.
+
+**Scenarios covered:**
+- Repeated bad passwords trigger per-account sign-in lockout (429 with a generic
+  retry message) and stop further Supabase calls; lockout normalizes email case/
+  whitespace and does not block other accounts.
+- Sign-up and password-reset flooding is rate-limited per normalized email and
+  malformed sign-up payloads are rejected before calling Supabase.
+- Password change requires current-password re-authentication, rejects wrong
+  current password / weak or mismatched new passwords before re-auth, and is
+  rate-limited per account.
+- Rate-limited/denied attempts emit audit events whose serialized payload
+  contains no passwords or reset secrets.
+
+**Evidence in code:** `src/lib/security/auth-abuse.test.ts`,
+`src/lib/security/rate-limit.test.ts`, `src/lib/supabase/client.test.ts`.
+
 ## Assumptions and limits
 
 - RLS policies are configured in Supabase by a human; this repo asserts the
