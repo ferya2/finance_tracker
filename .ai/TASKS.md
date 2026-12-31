@@ -232,7 +232,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 ### Week 18 — Review & finalize
 - [x] **Day 116 — Cross-user pen tests.** Automated attempts to read others' data.
 - [x] **Day 117 — Auth abuse tests.** Automated abuse cases for sign-in lockout, sign-up/reset flooding, password-change re-auth, and rate-limit audit redaction.
-- [ ] **Day 118 — Fix findings (round 1).**
+- [x] **Day 118 — Fix findings (round 1).** Validated and normalized password-reset requests before calling Supabase so malformed or mixed-case reset attempts fail safely and don't bypass the intended auth guard.
 - [ ] **Day 119 — Fix findings (round 2).**
 - [ ] **Day 120 — Security regression suite.**
 - [ ] **Day 121 — SECURITY.md + threat model.**
