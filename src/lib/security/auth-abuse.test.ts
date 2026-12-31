@@ -154,6 +154,12 @@ describe("auth abuse: sign-up and reset flooding", () => {
     expect(weakPassword.error?.message).toMatch(/at least 12 characters/);
     expect(mockAuth.signUp).not.toHaveBeenCalled();
   });
+
+  it("rejects malformed reset emails before calling Supabase", async () => {
+    const badEmail = await resetPassword("not-an-email");
+    expect(badEmail.error?.status).toBe(400);
+    expect(mockAuth.resetPasswordForEmail).not.toHaveBeenCalled();
+  });
 });
 
 describe("auth abuse: password change", () => {

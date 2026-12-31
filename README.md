@@ -422,3 +422,5 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
 - Day 117 auth abuse tests: added automated auth-abuse coverage for sign-in
   lockout/backoff, sign-up/reset flooding, password-change re-auth/validation,
   and rate-limit audit redaction using the mocked Supabase client.
+- Day 118 fix: password reset now validates and normalizes emails before calling
+  Supabase, rejecting malformed requests and aligning rate-limit handling.

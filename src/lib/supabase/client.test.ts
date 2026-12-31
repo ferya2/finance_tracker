@@ -274,10 +274,18 @@ describe("auth helpers", () => {
   it("sends a password reset email", async () => {
     mockAuth.resetPasswordForEmail.mockResolvedValue({ error: null });
 
-    const result = await resetPassword("a@b.com");
+    const result = await resetPassword("  A@B.com  ");
 
     expect(mockAuth.resetPasswordForEmail).toHaveBeenCalledWith("a@b.com");
     expect(result).toEqual({ error: null });
+  });
+
+  it("rejects an invalid password reset email before calling Supabase", async () => {
+    const result = await resetPassword("not-an-email");
+
+    expect(result.error?.message).toBe("Enter a valid email address.");
+    expect(result.error?.status).toBe(400);
+    expect(mockAuth.resetPasswordForEmail).not.toHaveBeenCalled();
   });
 
   it("records security audit events for auth flows without secrets", async () => {

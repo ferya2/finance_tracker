@@ -14,7 +14,7 @@ import {
   sessionCookieOptions,
   type SignOutScope,
 } from "@/lib/auth/session-security";
-import { validatePasswordChange, validateSignUp } from "@/lib/auth/validate";
+import { validatePasswordChange, validateResetPassword, validateSignUp } from "@/lib/auth/validate";
 import {
   checkAuthRateLimit,
   checkSignInRateLimit,
@@ -158,7 +158,16 @@ export async function resetPassword(email: string) {
       error: authError("AuthRateLimitError", rateLimitMessage(limit), 429),
     };
   }
-  const result = await getSupabaseClient().auth.resetPasswordForEmail(email);
+
+  const errors = validateResetPassword({ email });
+  if (errors.email) {
+    return {
+      data: {},
+      error: authError("AuthValidationError", errors.email, 400),
+    };
+  }
+
+  const result = await getSupabaseClient().auth.resetPasswordForEmail(normalizedEmail);
   recordSecurityEvent({
     type: "auth.password_reset_request",
     outcome: result.error ? "failure" : "success",
