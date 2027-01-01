@@ -14,7 +14,12 @@ import {
   sessionCookieOptions,
   type SignOutScope,
 } from "@/lib/auth/session-security";
-import { validatePasswordChange, validateResetPassword, validateSignUp } from "@/lib/auth/validate";
+import {
+  validateLogin,
+  validatePasswordChange,
+  validateResetPassword,
+  validateSignUp,
+} from "@/lib/auth/validate";
 import {
   checkAuthRateLimit,
   checkSignInRateLimit,
@@ -92,7 +97,10 @@ export async function signUp({ email, password }: Credentials) {
     };
   }
 
-  const result = await getSupabaseClient().auth.signUp({ email, password });
+  const result = await getSupabaseClient().auth.signUp({
+    email: normalizedEmail,
+    password,
+  });
   recordSecurityEvent({
     type: "auth.sign_up",
     outcome: result.error ? "failure" : "success",
@@ -103,14 +111,14 @@ export async function signUp({ email, password }: Credentials) {
 }
 
 export async function signInWithPassword({ email, password }: Credentials) {
-  const key = email.trim().toLowerCase();
-  const limit = checkSignInRateLimit(key);
+  const normalizedEmail = email.trim().toLowerCase();
+  const limit = checkSignInRateLimit(normalizedEmail);
   if (!limit.allowed) {
     recordSecurityEvent({
       type: "security.rate_limited",
       outcome: "denied",
       target: "auth.sign_in",
-      details: { email: key, retryAfterMs: limit.retryAfterMs },
+      details: { email: normalizedEmail, retryAfterMs: limit.retryAfterMs },
     });
     return {
       data: { user: null, session: null },
@@ -118,25 +126,34 @@ export async function signInWithPassword({ email, password }: Credentials) {
     };
   }
 
+  const errors = validateLogin({ email, password });
+  const message = errors.email ?? errors.password;
+  if (message) {
+    return {
+      data: { user: null, session: null },
+      error: authError("AuthValidationError", message, 400),
+    };
+  }
+
   const result = await getSupabaseClient().auth.signInWithPassword({
-    email,
+    email: normalizedEmail,
     password,
   });
 
   if (result.error) {
-    recordFailedSignIn(key);
+    recordFailedSignIn(normalizedEmail);
     recordSecurityEvent({
       type: "auth.sign_in",
       outcome: "failure",
-      details: { email: key },
+      details: { email: normalizedEmail },
     });
   } else {
-    clearFailedSignIns(key);
+    clearFailedSignIns(normalizedEmail);
     recordSecurityEvent({
       type: "auth.sign_in",
       outcome: "success",
       actorId: result.data.user?.id ?? null,
-      details: { email: key },
+      details: { email: normalizedEmail },
     });
   }
 
@@ -218,7 +235,7 @@ export async function changePassword({
 
   const client = getSupabaseClient();
   const reauth = await client.auth.signInWithPassword({
-    email,
+    email: normalizedEmail,
     password: currentPassword,
   });
   if (reauth.error) {

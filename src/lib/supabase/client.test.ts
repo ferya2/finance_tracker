@@ -124,7 +124,10 @@ describe("auth helpers", () => {
       error: null,
     });
 
-    const result = await signUp({ email: "a@b.com", password: "StrongPass1!" });
+    const result = await signUp({
+      email: "  A@B.com  ",
+      password: "StrongPass1!",
+    });
 
     expect(mockAuth.signUp).toHaveBeenCalledWith({
       email: "a@b.com",
@@ -147,7 +150,7 @@ describe("auth helpers", () => {
     });
 
     const result = await signInWithPassword({
-      email: "a@b.com",
+      email: "  A@B.com  ",
       password: "secret",
     });
 
@@ -156,6 +159,17 @@ describe("auth helpers", () => {
       password: "secret",
     });
     expect(result).toEqual({ data: { user: { id: "user-1" } }, error: null });
+  });
+
+  it("rejects an invalid sign-in email before calling Supabase", async () => {
+    const result = await signInWithPassword({
+      email: "not-an-email",
+      password: "secret",
+    });
+
+    expect(result.error?.message).toBe("Enter a valid email address.");
+    expect(result.error?.status).toBe(400);
+    expect(mockAuth.signInWithPassword).not.toHaveBeenCalled();
   });
 
   it("throttles repeated sign-in attempts for the same email", async () => {
