@@ -424,3 +424,6 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
   and rate-limit audit redaction using the mocked Supabase client.
 - Day 118 fix: password reset now validates and normalizes emails before calling
   Supabase, rejecting malformed requests and aligning rate-limit handling.
+- Day 119 fix: normalized sign-up/sign-in emails and added server-side login
+  validation so malformed or mixed-case auth attempts fail safely on the same
+  guarded path.
