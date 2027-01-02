@@ -234,7 +234,7 @@ whitespace, an interactive drag-to-rotate **3D** hero, and smooth scroll-reveal
 - [x] **Day 117 — Auth abuse tests.** Automated abuse cases for sign-in lockout, sign-up/reset flooding, password-change re-auth, and rate-limit audit redaction.
 - [x] **Day 118 — Fix findings (round 1).** Validated and normalized password-reset requests before calling Supabase so malformed or mixed-case reset attempts fail safely and don't bypass the intended auth guard.
 - [x] **Day 119 — Fix findings (round 2).** Normalized sign-up/sign-in emails before auth calls and added server-side login validation so malformed or mixed-case sign-in attempts are rejected safely and use the same guarded auth path.
-- [ ] **Day 120 — Security regression suite.**
+- [x] **Day 120 — Security regression suite.** Added a focused mocked-Supabase/pure-helper regression suite covering auth normalization and lockout guards, safe error redaction, secret-env detection, CSRF/CORS/header hardening, and SQL-injection guardrails.
 - [ ] **Day 121 — SECURITY.md + threat model.**
 - [ ] **Day 122 — Final security QA + sign-off.**
 
