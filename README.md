@@ -427,3 +427,6 @@ gauge (SVG ring, percentage in the middle) and each row now shows its
 - Day 119 fix: normalized sign-up/sign-in emails and added server-side login
   validation so malformed or mixed-case auth attempts fail safely on the same
   guarded path.
+- Day 120: added a focused security regression suite (mocked/pure) covering auth
+  guard rails, safe-error redaction, secret/CORS/CSRF/header hardening, and
+  injection protections.
